@@ -36,8 +36,8 @@
         }
     ],
     "license": "Copyright (c) 2017-2026 Splunk Inc.",
-    "app_version": "4.1.6",
-    "utctime_updated": "2026-10-15T11:28:16.835045Z",
+    "app_version": "4.1.7",
+    "utctime_updated": "2026-11-30T21:43:05.781020Z",
     "package_name": "phantom_msgraphoffice365",
     "main_module": "office365_connector.py",
     "min_phantom_version": "6.3.0",
