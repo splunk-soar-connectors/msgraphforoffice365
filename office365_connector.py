@@ -2522,6 +2522,8 @@ class Office365Connector(BaseConnector):
         ret_val, limit = _validate_integer(action_result, limit, "'limit' action")
         if phantom.is_fail(ret_val):
             return action_result.get_status()
+        if limit is None:
+            limit = 10
 
         # user
         email_addr = param["email_address"]
