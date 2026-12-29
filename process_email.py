@@ -37,7 +37,6 @@ from requests.structures import CaseInsensitiveDict
 
 from office365_consts import MSGOFFICE365_ERROR_MSG_UNAVAILABLE
 
-
 _container_common = {
     "run_automation": False
 }  # Don't run any playbooks, when this artifact is added
@@ -862,13 +861,11 @@ class ProcessEmail:
                 curr_value = cef_artifact["emailHeaders"].pop(curr_key)
                 if self._config.get(PROC_EMAIL_JSON_EXTRACT_BODY, False):
                     cef_artifact.update({curr_key: curr_value})
-            elif curr_key == "parentInternetMessageId":
-                curr_value = cef_artifact["emailHeaders"].pop(curr_key)
-                cef_artifact.update({curr_key: curr_value})
-            elif curr_key == "parentGuid":
-                curr_value = cef_artifact["emailHeaders"].pop(curr_key)
-                cef_artifact.update({curr_key: curr_value})
-            elif curr_key == "emailGuid":
+            elif (
+                curr_key == "parentInternetMessageId"
+                or curr_key == "parentGuid"
+                or curr_key == "emailGuid"
+            ):
                 curr_value = cef_artifact["emailHeaders"].pop(curr_key)
                 cef_artifact.update({curr_key: curr_value})
 

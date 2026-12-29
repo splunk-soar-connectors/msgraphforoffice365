@@ -45,7 +45,6 @@ from phantom.vault import Vault
 from office365_consts import *
 from process_email import ProcessEmail
 
-
 TC_FILE = "oauth_task.out"
 SERVER_TOKEN_URL = "https://login.microsoftonline.com/{0}/oauth2/v2.0/token"
 MSGOFFICE365_AUTHORITY_URL = "https://login.microsoftonline.com/{tenant}"

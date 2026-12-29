@@ -18,7 +18,6 @@ from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 
-
 CONNECTOR = Path(__file__).resolve().parents[1] / "office365_connector.py"
 
 
@@ -253,9 +252,8 @@ class ValidationFollowupTests(unittest.TestCase):
 
     def test_path_helper_rejects_dot_segments_after_repeated_decoding(self):
         for value in (".", "..", "%2e", "%2e%2e", "%252e%252e", "%25252e%25252e"):
-            with self.subTest(value=value):
-                with self.assertRaises(ValueError):
-                    self.quote_segment(value)
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.quote_segment(value)
 
     def test_path_helper_preserves_opaque_identifier_encoding(self):
         self.assertEqual(self.quote_segment("user/name"), "user%2Fname")

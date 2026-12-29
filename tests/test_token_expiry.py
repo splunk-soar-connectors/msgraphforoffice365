@@ -17,7 +17,6 @@ from copy import deepcopy
 from pathlib import Path
 from runpy import run_path
 
-
 CONNECTOR = Path(__file__).resolve().parents[1] / "office365_connector.py"
 
 
