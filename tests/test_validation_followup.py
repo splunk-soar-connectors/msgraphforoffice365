@@ -25,29 +25,56 @@ CONNECTOR = Path(__file__).resolve().parents[1] / "office365_connector.py"
 def _load_quote_helper():
     source = CONNECTOR.read_text()
     tree = ast.parse(source)
-    helper = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_quote_path_segment")
+    helper = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_quote_path_segment"
+    )
     namespace = {"urllib": urllib}
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[helper], type_ignores=[])), str(CONNECTOR), "exec"), namespace)
+    exec(
+        compile(
+            ast.fix_missing_locations(ast.Module(body=[helper], type_ignores=[])),
+            str(CONNECTOR),
+            "exec",
+        ),
+        namespace,
+    )
     return namespace["_quote_path_segment"]
 
 
 def _load_redirect_helper():
     source = CONNECTOR.read_text()
     tree = ast.parse(source)
-    helper = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_is_redirect_status")
+    helper = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_is_redirect_status"
+    )
     namespace = {}
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[helper], type_ignores=[])), str(CONNECTOR), "exec"), namespace)
+    exec(
+        compile(
+            ast.fix_missing_locations(ast.Module(body=[helper], type_ignores=[])),
+            str(CONNECTOR),
+            "exec",
+        ),
+        namespace,
+    )
     return namespace["_is_redirect_status"]
 
 
 def _load_polling_policy():
     source = CONNECTOR.read_text()
     tree = ast.parse(source)
-    connector = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Office365Connector")
+    connector = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "Office365Connector"
+    )
     methods = [
         node
         for node in connector.body
-        if isinstance(node, ast.FunctionDef) and node.name in {"_clear_latest_first_poll_state", "_handle_latest_first_poll"}
+        if isinstance(node, ast.FunctionDef)
+        and node.name in {"_clear_latest_first_poll_state", "_handle_latest_first_poll"}
     ]
     policy = ast.ClassDef(
         name="PollingPolicy",
@@ -79,15 +106,30 @@ def _load_polling_policy():
         "MSGOFFICE365_NO_DATA_FOUND": "No data found",
         "_get_error_msg_from_exception": lambda error, connector: str(error),
     }
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[policy], type_ignores=[])), str(CONNECTOR), "exec"), namespace)
+    exec(
+        compile(
+            ast.fix_missing_locations(ast.Module(body=[policy], type_ignores=[])),
+            str(CONNECTOR),
+            "exec",
+        ),
+        namespace,
+    )
     return namespace["PollingPolicy"], PhantomStub
 
 
 def _load_rest_call_policy():
     source = CONNECTOR.read_text()
     tree = ast.parse(source)
-    connector = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Office365Connector")
-    method = next(node for node in connector.body if isinstance(node, ast.FunctionDef) and node.name == "_make_rest_call")
+    connector = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "Office365Connector"
+    )
+    method = next(
+        node
+        for node in connector.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_make_rest_call"
+    )
     policy = ast.ClassDef(
         name="RestCallPolicy",
         bases=[],
@@ -116,14 +158,25 @@ def _load_rest_call_policy():
         "_is_redirect_status": lambda status_code: 300 <= status_code < 400,
         "MSGOFFICE365_DEFAULT_REQUEST_TIMEOUT": 30,
     }
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[policy], type_ignores=[])), str(CONNECTOR), "exec"), namespace)
+    exec(
+        compile(
+            ast.fix_missing_locations(ast.Module(body=[policy], type_ignores=[])),
+            str(CONNECTOR),
+            "exec",
+        ),
+        namespace,
+    )
     return namespace["RestCallPolicy"], requests_stub, PhantomStub
 
 
 def _load_oauth_start_handler(initial_state):
     source = CONNECTOR.read_text()
     tree = ast.parse(source)
-    handler = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_handle_oauth_start")
+    handler = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_handle_oauth_start"
+    )
     state_store = deepcopy(initial_state)
     saved_states = []
 
@@ -156,7 +209,14 @@ def _load_oauth_start_handler(initial_state):
         "_load_app_state": load_state,
         "_save_app_state": save_state,
     }
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[handler], type_ignores=[])), str(CONNECTOR), "exec"), namespace)
+    exec(
+        compile(
+            ast.fix_missing_locations(ast.Module(body=[handler], type_ignores=[])),
+            str(CONNECTOR),
+            "exec",
+        ),
+        namespace,
+    )
     return namespace["_handle_oauth_start"], state_store, saved_states
 
 
@@ -204,12 +264,22 @@ class ValidationFollowupTests(unittest.TestCase):
     def test_attachment_upload_disables_redirects(self):
         source = CONNECTOR.read_text()
         tree = ast.parse(source)
-        handler = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_upload_large_attachment")
+        handler = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_upload_large_attachment"
+        )
         put_calls = [
-            node for node in ast.walk(handler) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "put"
+            node
+            for node in ast.walk(handler)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "put"
         ]
         self.assertEqual(len(put_calls), 1)
-        redirect_keyword = next((keyword for keyword in put_calls[0].keywords if keyword.arg == "allow_redirects"), None)
+        redirect_keyword = next(
+            (keyword for keyword in put_calls[0].keywords if keyword.arg == "allow_redirects"), None
+        )
         self.assertIsNotNone(redirect_keyword)
         self.assertIsInstance(redirect_keyword.value, ast.Constant)
         self.assertIs(redirect_keyword.value.value, False)
@@ -224,9 +294,16 @@ class ValidationFollowupTests(unittest.TestCase):
 
         source = CONNECTOR.read_text()
         tree = ast.parse(source)
-        handler = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_upload_large_attachment")
+        handler = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_upload_large_attachment"
+        )
         handler_source = ast.get_source_segment(source, handler)
-        self.assertLess(handler_source.index("_is_redirect_status(response.status_code)"), handler_source.index("if not response.ok"))
+        self.assertLess(
+            handler_source.index("_is_redirect_status(response.status_code)"),
+            handler_source.index("if not response.ok"),
+        )
 
     def test_pagination_get_rejects_redirect_without_following_it(self):
         rest_call_policy, requests_stub, phantom_stub = _load_rest_call_policy()
@@ -249,16 +326,24 @@ class ValidationFollowupTests(unittest.TestCase):
     def test_next_link_calls_disable_redirects_including_token_retry(self):
         source = CONNECTOR.read_text()
         tree = ast.parse(source)
-        helper = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_make_rest_call_helper")
+        helper = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_make_rest_call_helper"
+        )
         rest_calls = [
             node
             for node in ast.walk(helper)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "_make_rest_call"
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "_make_rest_call"
         ]
 
         self.assertEqual(len(rest_calls), 2)
         for call in rest_calls:
-            redirect_keyword = next((keyword for keyword in call.keywords if keyword.arg == "allow_redirects"), None)
+            redirect_keyword = next(
+                (keyword for keyword in call.keywords if keyword.arg == "allow_redirects"), None
+            )
             self.assertIsNotNone(redirect_keyword)
             self.assertEqual(ast.unparse(redirect_keyword.value), "not bool(nextLink)")
 
@@ -291,23 +376,40 @@ class ValidationFollowupTests(unittest.TestCase):
     def test_generated_oauth_start_url_includes_nonce(self):
         source = CONNECTOR.read_text()
         tree = ast.parse(source)
-        handler = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_get_consent")
+        handler = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_get_consent"
+        )
         handler_source = ast.get_source_segment(source, handler)
 
         self.assertIn('app_state["start_nonce"] = start_nonce', handler_source)
         self.assertIn('"start_nonce": start_nonce', handler_source)
-        self.assertLess(handler_source.index('app_state["start_nonce"]'), handler_source.index("_save_app_state(app_state"))
+        self.assertLess(
+            handler_source.index('app_state["start_nonce"]'),
+            handler_source.index("_save_app_state(app_state"),
+        )
 
     def test_latest_first_poll_persists_continuation_before_checkpoint(self):
         source = CONNECTOR.read_text()
         tree = ast.parse(source)
-        handler = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_handle_latest_first_poll")
+        handler = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_handle_latest_first_poll"
+        )
         handler_source = ast.get_source_segment(source, handler)
 
-        continuation_offset = handler_source.index("self._state[MSGOFFICE365_LATEST_FIRST_NEXT_LINK] = next_link")
-        continuation_save_offset = handler_source.index("self.save_state(deepcopy(self._state))", continuation_offset)
+        continuation_offset = handler_source.index(
+            "self._state[MSGOFFICE365_LATEST_FIRST_NEXT_LINK] = next_link"
+        )
+        continuation_save_offset = handler_source.index(
+            "self.save_state(deepcopy(self._state))", continuation_offset
+        )
         checkpoint_offset = handler_source.index('self._state["last_time"] = high_water')
-        clear_offset = handler_source.index("self._clear_latest_first_poll_state()", continuation_save_offset)
+        clear_offset = handler_source.index(
+            "self._clear_latest_first_poll_state()", continuation_save_offset
+        )
 
         self.assertLess(continuation_offset, continuation_save_offset)
         self.assertLess(continuation_save_offset, clear_offset)
@@ -358,7 +460,9 @@ class ValidationFollowupTests(unittest.TestCase):
             )
         ]
 
-        status = harness._handle_latest_first_poll(action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2)
+        status = harness._handle_latest_first_poll(
+            action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2
+        )
         self.assertEqual(status, phantom_stub.APP_SUCCESS)
         self.assertEqual(harness.processed_ids, ["newest", "middle"])
         self.assertNotIn("last_time", harness._state)
@@ -374,7 +478,9 @@ class ValidationFollowupTests(unittest.TestCase):
                 None,
             )
         ]
-        status = harness._handle_latest_first_poll(action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2)
+        status = harness._handle_latest_first_poll(
+            action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2
+        )
         self.assertEqual(status, phantom_stub.APP_ERROR)
         self.assertEqual(harness._state, saved_continuation_state)
         self.assertNotIn("last_time", harness._state)
@@ -388,7 +494,9 @@ class ValidationFollowupTests(unittest.TestCase):
                 None,
             )
         ]
-        status = harness._handle_latest_first_poll(action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2)
+        status = harness._handle_latest_first_poll(
+            action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2
+        )
         self.assertEqual(status, phantom_stub.APP_SUCCESS)
         self.assertEqual(harness.processed_ids, ["newest", "middle", "oldest", "oldest"])
         self.assertEqual(harness._state["last_time"], "2026-08-01T10:00:00Z")
@@ -399,14 +507,23 @@ class ValidationFollowupTests(unittest.TestCase):
     def test_container_completion_marker_is_written_only_after_artifacts(self):
         source = CONNECTOR.read_text()
         tree = ast.parse(source)
-        handler = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_process_email_data")
+        handler = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_process_email_data"
+        )
         handler_source = ast.get_source_segment(source, handler)
         save_artifacts_offset = handler_source.index("self.save_artifacts(artifacts)")
         completed_offset = handler_source.index('container["data"]["ingestion_complete"] = True')
-        update_offset = handler_source.index("self._update_container(action_result, container_id, container)")
+        update_offset = handler_source.index(
+            "self._update_container(action_result, container_id, container)"
+        )
 
         self.assertIn('"ingestion_complete": False', handler_source[:save_artifacts_offset])
-        self.assertIn('container_data.get("ingestion_complete") is True', handler_source[:save_artifacts_offset])
+        self.assertIn(
+            'container_data.get("ingestion_complete") is True',
+            handler_source[:save_artifacts_offset],
+        )
         self.assertLess(save_artifacts_offset, completed_offset)
         self.assertLess(completed_offset, update_offset)
 

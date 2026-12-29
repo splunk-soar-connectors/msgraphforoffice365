@@ -130,7 +130,11 @@ def _is_token_response(response):
         url = urllib.parse.urlsplit(str(response.url))
     except (AttributeError, ValueError):
         return False
-    return url.scheme == "https" and url.hostname == "login.microsoftonline.com" and url.path.rstrip("/").endswith("/oauth2/v2.0/token")
+    return (
+        url.scheme == "https"
+        and url.hostname == "login.microsoftonline.com"
+        and url.path.rstrip("/").endswith("/oauth2/v2.0/token")
+    )
 
 
 class ReturnException(Exception):
@@ -281,19 +285,25 @@ def _validate_integer(action_result, parameter, key, allow_zero=False):
         try:
             if not float(parameter).is_integer():
                 return (
-                    action_result.set_status(phantom.APP_ERROR, MSGOFFICE365_VALID_INT_MSG.format(param=key)),
+                    action_result.set_status(
+                        phantom.APP_ERROR, MSGOFFICE365_VALID_INT_MSG.format(param=key)
+                    ),
                     None,
                 )
 
             parameter = int(parameter)
         except Exception:
             return (
-                action_result.set_status(phantom.APP_ERROR, MSGOFFICE365_VALID_INT_MSG.format(param=key)),
+                action_result.set_status(
+                    phantom.APP_ERROR, MSGOFFICE365_VALID_INT_MSG.format(param=key)
+                ),
                 None,
             )
 
         if parameter < 0:
-            return action_result.set_status(phantom.APP_ERROR, MSGOFFICE365_NON_NEG_NON_ZERO_INT_MSG.format(param=key)), None
+            return action_result.set_status(
+                phantom.APP_ERROR, MSGOFFICE365_NON_NEG_NON_ZERO_INT_MSG.format(param=key)
+            ), None
 
         if not allow_zero and parameter == 0:
             return (
@@ -386,7 +396,9 @@ def _handle_oauth_start(request, path_parts):
     # get the asset id, the state file is created for each asset
     asset_id = request.GET.get("asset_id")
     if not asset_id:
-        return HttpResponse("ERROR: Asset ID not found in URL", content_type="text/plain", status=404)
+        return HttpResponse(
+            "ERROR: Asset ID not found in URL", content_type="text/plain", status=404
+        )
 
     # Load the state that was created for the asset
     state = _load_app_state(asset_id)
@@ -460,7 +472,9 @@ def handle_request(request, path_parts):
             auth_status_file_path = f"{app_dir}/{asset_id}_{TC_FILE}"
             real_auth_status_file_path = os.path.abspath(auth_status_file_path)
             if not os.path.dirname(real_auth_status_file_path) == app_dir:
-                return HttpResponse("Error: Invalid asset_id", content_type="text/plain", status=400)
+                return HttpResponse(
+                    "Error: Invalid asset_id", content_type="text/plain", status=400
+                )
             open(auth_status_file_path, "w").close()
             try:
                 uid = pwd.getpwnam("apache").pw_uid
@@ -545,16 +559,24 @@ class Office365Connector(BaseConnector):
     def check_state_fields(self, state, helper_function, error_message):
         access_token = state.get("non_admin_auth", {}).get("access_token")
         if access_token:
-            state["non_admin_auth"]["access_token"] = self.update_state_fields(access_token, helper_function, error_message)
+            state["non_admin_auth"]["access_token"] = self.update_state_fields(
+                access_token, helper_function, error_message
+            )
         refresh_token = state.get("non_admin_auth", {}).get("refresh_token")
         if refresh_token:
-            state["non_admin_auth"]["refresh_token"] = self.update_state_fields(refresh_token, helper_function, error_message)
+            state["non_admin_auth"]["refresh_token"] = self.update_state_fields(
+                refresh_token, helper_function, error_message
+            )
         access_token = state.get("admin_auth", {}).get("access_token")
         if access_token:
-            state["admin_auth"]["access_token"] = self.update_state_fields(access_token, helper_function, error_message)
+            state["admin_auth"]["access_token"] = self.update_state_fields(
+                access_token, helper_function, error_message
+            )
         continuation = state.get(MSGOFFICE365_LATEST_FIRST_NEXT_LINK)
         if continuation:
-            state[MSGOFFICE365_LATEST_FIRST_NEXT_LINK] = self.update_state_fields(continuation, helper_function, error_message)
+            state[MSGOFFICE365_LATEST_FIRST_NEXT_LINK] = self.update_state_fields(
+                continuation, helper_function, error_message
+            )
         return state
 
     def _decrypt_state(self, state):
@@ -566,7 +588,9 @@ class Office365Connector(BaseConnector):
         """
         if not state.get("is_encrypted"):
             return state
-        return self.check_state_fields(state, encryption_helper.decrypt, MSGOFFICE365_DECRYPTION_ERROR)
+        return self.check_state_fields(
+            state, encryption_helper.decrypt, MSGOFFICE365_DECRYPTION_ERROR
+        )
 
     def _encrypt_state(self, state):
         """
@@ -576,7 +600,9 @@ class Office365Connector(BaseConnector):
         :return: encrypted state
         """
 
-        state = self.check_state_fields(state, encryption_helper.encrypt, MSGOFFICE365_ENCRYPTION_ERROR)
+        state = self.check_state_fields(
+            state, encryption_helper.encrypt, MSGOFFICE365_ENCRYPTION_ERROR
+        )
         state["is_encrypted"] = True
 
         return state
@@ -587,7 +613,13 @@ class Office365Connector(BaseConnector):
     def _process_empty_response(self, response, action_result):
         if response.status_code == 200:
             return RetVal(phantom.APP_SUCCESS, {})
-        return RetVal(action_result.set_status(phantom.APP_ERROR, MSGOFFICE365_ERROR_EMPTY_RESPONSE.format(code=response.status_code)), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR,
+                MSGOFFICE365_ERROR_EMPTY_RESPONSE.format(code=response.status_code),
+            ),
+            None,
+        )
 
     def _process_html_response(self, response, action_result):
         # An html response, treat it like an error
@@ -617,7 +649,12 @@ class Office365Connector(BaseConnector):
             resp_json = r.json()
         except Exception as e:
             error_msg = _get_error_msg_from_exception(e, self)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. {error_msg}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. {error_msg}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
@@ -743,7 +780,12 @@ class Office365Connector(BaseConnector):
                 )
             except Exception as e:
                 error_msg = _get_error_msg_from_exception(e, self)
-                return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error connecting to server. {error_msg}"), resp_json)
+                return RetVal(
+                    action_result.set_status(
+                        phantom.APP_ERROR, f"Error connecting to server. {error_msg}"
+                    ),
+                    resp_json,
+                )
 
             if r.status_code != 502:
                 break
@@ -767,7 +809,9 @@ class Office365Connector(BaseConnector):
         return self._process_response(r, action_result)
 
     def _get_asset_name(self, action_result):
-        rest_endpoint = SPLUNK_SOAR_ASSET_INFO_URL.format(url=self.get_phantom_base_url(), asset_id=self._asset_id)
+        rest_endpoint = SPLUNK_SOAR_ASSET_INFO_URL.format(
+            url=self.get_phantom_base_url(), asset_id=self._asset_id
+        )
 
         ret_val, resp_json = self._make_rest_call(action_result, rest_endpoint, False)
 
@@ -794,7 +838,9 @@ class Office365Connector(BaseConnector):
         :param container: container's payload to update
         :return: status phantom.APP_ERROR/phantom.APP_SUCCESS with status message
         """
-        rest_endpoint = SPLUNK_SOAR_CONTAINER_INFO_URL.format(url=self.get_phantom_base_url(), container_id=container_id)
+        rest_endpoint = SPLUNK_SOAR_CONTAINER_INFO_URL.format(
+            url=self.get_phantom_base_url(), container_id=container_id
+        )
 
         try:
             data = json.dumps(container)
@@ -807,7 +853,9 @@ class Office365Connector(BaseConnector):
             )
             return action_result.set_status(phantom.APP_ERROR, msg)
 
-        ret_val, _ = self._make_rest_call(action_result, rest_endpoint, False, data=data, method="post")
+        ret_val, _ = self._make_rest_call(
+            action_result, rest_endpoint, False, data=data, method="post"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -860,7 +908,9 @@ class Office365Connector(BaseConnector):
 
         app_dir_name = _get_dir_name_from_app_name(app_name)
 
-        url_to_app_rest = "{}/rest/handler/{}_{}/{}".format(phantom_base_url, app_dir_name, app_json["appid"], asset_name)
+        url_to_app_rest = "{}/rest/handler/{}_{}/{}".format(
+            phantom_base_url, app_dir_name, app_json["appid"], asset_name
+        )
 
         return (phantom.APP_SUCCESS, url_to_app_rest)
 
@@ -895,7 +945,9 @@ class Office365Connector(BaseConnector):
 
         auth_state = self._state.get("admin_auth" if self._admin_access else "non_admin_auth") or {}
         expires_at = auth_state.get(MSGOFFICE365_EXPIRES_AT)
-        if not self._access_token or (isinstance(expires_at, (int, float)) and expires_at <= time.time()):
+        if not self._access_token or (
+            isinstance(expires_at, (int, float)) and expires_at <= time.time()
+        ):
             self.save_progress("Token is missing or expired. Generating a new token.")
             ret_val = self._get_token(action_result)
             if phantom.is_fail(ret_val):
@@ -904,7 +956,13 @@ class Office365Connector(BaseConnector):
         if headers is None:
             headers = {}
 
-        headers.update({"Authorization": f"Bearer {self._access_token}", "Accept": "application/json", "Content-Type": "application/json"})
+        headers.update(
+            {
+                "Authorization": f"Bearer {self._access_token}",
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+            }
+        )
 
         ret_val, resp_json = self._make_rest_call(
             action_result,
@@ -922,9 +980,15 @@ class Office365Connector(BaseConnector):
         if (
             phantom.is_fail(ret_val)
             and msg
-            and (("token" in msg and "expired" in msg) or any(failure_msg in msg for failure_msg in MSGOFFICE365_AUTH_FAILURE_MSG))
+            and (
+                ("token" in msg and "expired" in msg)
+                or any(failure_msg in msg for failure_msg in MSGOFFICE365_AUTH_FAILURE_MSG)
+            )
         ):
-            self.debug_print("MSGRAPH", f"Error '{msg}' found in API response. Requesting new access token using refresh token")
+            self.debug_print(
+                "MSGRAPH",
+                f"Error '{msg}' found in API response. Requesting new access token using refresh token",
+            )
             ret_val = self._get_token(action_result)
             if phantom.is_fail(ret_val):
                 return ret_val, None
@@ -976,11 +1040,15 @@ class Office365Connector(BaseConnector):
         try:
             if "contentBytes" in attachment:  # Check whether the attachment contains the data
                 file_data = base64.b64decode(attachment.pop("contentBytes"))
-                ret_val, vault_id = self._add_attachment_to_vault(attachment, container_id, file_data)
+                ret_val, vault_id = self._add_attachment_to_vault(
+                    attachment, container_id, file_data
+                )
                 if phantom.is_fail(ret_val):
                     return phantom.APP_ERROR
             else:
-                self.debug_print("No content found in the attachment. Hence, skipping the vault file creation.")
+                self.debug_print(
+                    "No content found in the attachment. Hence, skipping the vault file creation."
+                )
 
         except Exception as e:
             error_msg = _get_error_msg_from_exception(e, self)
@@ -1014,19 +1082,29 @@ class Office365Connector(BaseConnector):
 
         try:
             attach_endpoint = f"{endpoint}/{_quote_path_segment(attachment['id'])}/$value"
-            ret_val, rfc822_email = self._make_rest_call_helper(action_result, attach_endpoint, download=True)
+            ret_val, rfc822_email = self._make_rest_call_helper(
+                action_result, attach_endpoint, download=True
+            )
             if phantom.is_fail(ret_val):
-                self.debug_print("Error while downloading the file content, for attachment id: {}".format(attachment["id"]))
+                self.debug_print(
+                    "Error while downloading the file content, for attachment id: {}".format(
+                        attachment["id"]
+                    )
+                )
                 return phantom.APP_ERROR
 
             attachment["name"] = "{}.eml".format(attachment["name"])
 
             if rfc822_email:  # Check whether the API returned any data
-                ret_val, vault_id = self._add_attachment_to_vault(attachment, container_id, rfc822_email)
+                ret_val, vault_id = self._add_attachment_to_vault(
+                    attachment, container_id, rfc822_email
+                )
                 if phantom.is_fail(ret_val):
                     return phantom.APP_ERROR
             else:
-                self.debug_print("No content found for the item attachment. Hence, skipping the vault file creation.")
+                self.debug_print(
+                    "No content found for the item attachment. Hence, skipping the vault file creation."
+                )
 
         except Exception as e:
             error_msg = _get_error_msg_from_exception(e, self)
@@ -1115,7 +1193,9 @@ class Office365Connector(BaseConnector):
                 else:
                     cef[k] = v
 
-        if cef.get("body", {}).get("content") and (cef.get("body", {}).get("contentType") == "html"):
+        if cef.get("body", {}).get("content") and (
+            cef.get("body", {}).get("contentType") == "html"
+        ):
             html_body = cef["body"]["content"]
 
             try:
@@ -1222,7 +1302,9 @@ class Office365Connector(BaseConnector):
                 # We need to expand the item attachment only once
                 if first_time:
                     sub_email_endpoint = f"{attach_endpoint}/{_quote_path_segment(attachment['id'])}?$expand=microsoft.graph.itemattachment/item"
-                    ret_val, sub_email_resp = self._make_rest_call_helper(action_result, sub_email_endpoint)
+                    ret_val, sub_email_resp = self._make_rest_call_helper(
+                        action_result, sub_email_endpoint
+                    )
                     if phantom.is_fail(ret_val):
                         return action_result.get_status()
                     sub_email = sub_email_resp.get("item", {})
@@ -1231,7 +1313,9 @@ class Office365Connector(BaseConnector):
                     sub_email = attachment.get("item", {})
 
                 if sub_email:
-                    sub_artifacts = self._create_email_artifacts(container_id, sub_email, attachment["id"], create_iocs=False)
+                    sub_artifacts = self._create_email_artifacts(
+                        container_id, sub_email, attachment["id"], create_iocs=False
+                    )
                     artifacts += sub_artifacts
 
                 # Use recursive approach to extract the reference attachment
@@ -1247,16 +1331,28 @@ class Office365Connector(BaseConnector):
                         depth=depth + 1,
                     )
                     if phantom.is_fail(ret_val):
-                        self.debug_print("Error while processing nested attachments, for attachment id: {}".format(attachment["id"]))
+                        self.debug_print(
+                            "Error while processing nested attachments, for attachment id: {}".format(
+                                attachment["id"]
+                            )
+                        )
                         return action_result.get_status()
 
                 if first_time:
                     # Fetch the rfc822 content for the item attachment
-                    sub_email_endpoint = f"{attach_endpoint}/{_quote_path_segment(attachment['id'])}/$value"
+                    sub_email_endpoint = (
+                        f"{attach_endpoint}/{_quote_path_segment(attachment['id'])}/$value"
+                    )
                     attachment["name"] = "{}.eml".format(attachment["name"])
-                    ret_val, rfc822_email = self._make_rest_call_helper(action_result, sub_email_endpoint, download=True)
+                    ret_val, rfc822_email = self._make_rest_call_helper(
+                        action_result, sub_email_endpoint, download=True
+                    )
                     if phantom.is_fail(ret_val):
-                        self.debug_print("Error while downloading the email content, for attachment id: {}".format(attachment["id"]))
+                        self.debug_print(
+                            "Error while downloading the email content, for attachment id: {}".format(
+                                attachment["id"]
+                            )
+                        )
 
                     if rfc822_email:
                         # Create ProcessEmail Object for email item attachment
@@ -1264,17 +1360,29 @@ class Office365Connector(BaseConnector):
                         process_email_obj._trigger_automation = False
 
                         ret_val, msg = process_email_obj.process_email(
-                            rfc822_email, attachment["id"], epoch=None, container_id=container_id, ingest_email=False
+                            rfc822_email,
+                            attachment["id"],
+                            epoch=None,
+                            container_id=container_id,
+                            ingest_email=False,
                         )
 
                         if phantom.is_fail(ret_val):
-                            self.debug_print("Error while processing the email content, for attachment id: {}".format(attachment["id"]))
+                            self.debug_print(
+                                "Error while processing the email content, for attachment id: {}".format(
+                                    attachment["id"]
+                                )
+                            )
 
                         if config.get("ingest_eml", False):
                             # Add eml file into the vault if ingest_email is checked
-                            ret_val, vault_id = self._add_attachment_to_vault(attachment, container_id, rfc822_email)
+                            ret_val, vault_id = self._add_attachment_to_vault(
+                                attachment, container_id, rfc822_email
+                            )
                             if phantom.is_fail(ret_val):
-                                self.debug_print("Could not process item attachment. See logs for details")
+                                self.debug_print(
+                                    "Could not process item attachment. See logs for details"
+                                )
                             else:
                                 # If success, create vault artifact
                                 artifact_json = {
@@ -1296,12 +1404,16 @@ class Office365Connector(BaseConnector):
                                 artifacts.append(artifact_json)
 
                     else:
-                        self.debug_print("No content found for the item attachment. Hence, skipping the email file processing.")
+                        self.debug_print(
+                            "No content found for the item attachment. Hence, skipping the email file processing."
+                        )
 
             elif attachment.get("@odata.type") == "#microsoft.graph.referenceAttachment":
                 attach_artifact = {}
                 artifacts.append(attach_artifact)
-                self._create_reference_attachment_artifact(container_id, attachment, attach_artifact)
+                self._create_reference_attachment_artifact(
+                    container_id, attachment, attach_artifact
+                )
 
             elif attachment.get("name", "").endswith(".eml"):
                 if "contentBytes" in attachment:
@@ -1311,23 +1423,31 @@ class Office365Connector(BaseConnector):
                     except Exception as e:
                         error_msg = _get_error_msg_from_exception(e, self)
                         self.debug_print(f"Unable to decode Email Mime Content. {error_msg}")
-                        return action_result.set_status(phantom.APP_ERROR, "Unable to decode Email Mime Content")
+                        return action_result.set_status(
+                            phantom.APP_ERROR, "Unable to decode Email Mime Content"
+                        )
 
                     # Create ProcessEmail Object for email file attachment
                     process_email_obj = ProcessEmail(self, config)
                     process_email_obj._trigger_automation = False
 
-                    ret_val, msg = process_email_obj.process_email(rfc822_email, attachment["id"], epoch=None, container_id=container_id)
+                    ret_val, msg = process_email_obj.process_email(
+                        rfc822_email, attachment["id"], epoch=None, container_id=container_id
+                    )
 
                     if phantom.is_fail(ret_val):
                         return action_result.set_status(phantom.APP_ERROR, msg)
                 else:
-                    self.debug_print("No content found in the .eml file attachment. Hence, skipping the email file processing.")
+                    self.debug_print(
+                        "No content found in the .eml file attachment. Hence, skipping the email file processing."
+                    )
 
             elif first_time:
                 attach_artifact = {}
                 artifacts.append(attach_artifact)
-                if not self._handle_attachment(attachment, container_id, artifact_json=attach_artifact):
+                if not self._handle_attachment(
+                    attachment, container_id, artifact_json=attach_artifact
+                ):
                     return action_result.set_status(
                         phantom.APP_ERROR,
                         "Could not process attachment. See logs for details.",
@@ -1348,7 +1468,9 @@ class Office365Connector(BaseConnector):
         container = {}
 
         container["name"] = email["subject"] if email["subject"] else email["id"]
-        container_description = MSGOFFICE365_CONTAINER_DESCRIPTION.format(last_modified_time=email["lastModifiedDateTime"])
+        container_description = MSGOFFICE365_CONTAINER_DESCRIPTION.format(
+            last_modified_time=email["lastModifiedDateTime"]
+        )
         container["description"] = f"{container_description} (ingestion pending)"
         container["source_data_identifier"] = email["id"]
         container["data"] = {"raw_email": email, "ingestion_complete": False}
@@ -1363,17 +1485,26 @@ class Office365Connector(BaseConnector):
 
             # Skip only containers that explicitly completed ingestion. Legacy and
             # interrupted containers have no completion marker and are retried once.
-            ret_val, container_info, status_code = self.get_container_info(container_id=container_id)
+            ret_val, container_info, status_code = self.get_container_info(
+                container_id=container_id
+            )
             if phantom.is_fail(ret_val):
                 return action_result.set_status(
                     phantom.APP_ERROR,
                     f"Status Code: {status_code}. Error occurred while fetching the container info for container ID: {container_id}",
                 )
 
-            container_data = container_info.get("data") if isinstance(container_info.get("data"), dict) else {}
-            if container_info.get("description", "") == container_description and container_data.get("ingestion_complete") is True:
+            container_data = (
+                container_info.get("data") if isinstance(container_info.get("data"), dict) else {}
+            )
+            if (
+                container_info.get("description", "") == container_description
+                and container_data.get("ingestion_complete") is True
+            ):
                 self._duplicate_count += 1
-                msg = "Email ID: {} has not been modified. Hence, skipping the artifact ingestion.".format(email["id"])
+                msg = "Email ID: {} has not been modified. Hence, skipping the artifact ingestion.".format(
+                    email["id"]
+                )
                 self.debug_print(msg)
                 return action_result.set_status(phantom.APP_SUCCESS, msg)
 
@@ -1447,7 +1578,14 @@ class Office365Connector(BaseConnector):
         return phantom.APP_SUCCESS
 
     def _process_email_details(
-        self, action_result, email, email_address, endpoint, extract_headers=False, download_attachments=False, download_email=False
+        self,
+        action_result,
+        email,
+        email_address,
+        endpoint,
+        extract_headers=False,
+        download_attachments=False,
+        download_email=False,
     ):
         """
         Process email details including headers, attachments and email downloads.
@@ -1491,7 +1629,9 @@ class Office365Connector(BaseConnector):
                             "Could not process attachment. See logs for details",
                         )
                 elif attachment.get("@odata.type") == "#microsoft.graph.itemAttachment":
-                    if not self._handle_item_attachment(attachment, self.get_container_id(), endpoint, action_result):
+                    if not self._handle_item_attachment(
+                        attachment, self.get_container_id(), endpoint, action_result
+                    ):
                         return action_result.set_status(
                             phantom.APP_ERROR,
                             "Could not process item attachment. See logs for details",
@@ -1548,7 +1688,17 @@ class Office365Connector(BaseConnector):
     def _remove_tokens(self, action_result):
         # checks whether the message includes any of the known error codes
 
-        if len(list(filter(lambda x: x in action_result.get_message(), MSGOFFICE365_ASSET_PARAM_CHECK_LIST_ERROR))) > 0:
+        if (
+            len(
+                list(
+                    filter(
+                        lambda x: x in action_result.get_message(),
+                        MSGOFFICE365_ASSET_PARAM_CHECK_LIST_ERROR,
+                    )
+                )
+            )
+            > 0
+        ):
             if not self._admin_access:
                 if self._state.get("non_admin_auth", {}).get("access_token"):
                     self._state["non_admin_auth"].pop("access_token")
@@ -1564,14 +1714,20 @@ class Office365Connector(BaseConnector):
         action_result = self.add_action_result(ActionResult(param))
 
         # Get Consent in OAuth Authentication and it's requires Client Secret (Scenario - Automatic)
-        if self._auth_type != "cba" and self._client_secret and not (self._admin_access and self._admin_consent):
+        if (
+            self._auth_type != "cba"
+            and self._client_secret
+            and not (self._admin_access and self._admin_consent)
+        ):
             ret_val = self._get_consent(action_result)
             if phantom.is_fail(ret_val):
                 if self._auth_type == "oauth":
                     return action_result.get_status()
                 else:
                     self._auth_type = "cba"
-                    self.save_progress("Failed to obtain consent, switching to Certificate Based Authentication")
+                    self.save_progress(
+                        "Failed to obtain consent, switching to Certificate Based Authentication"
+                    )
                     if not (self._thumbprint and self._certificate_private_key):
                         return action_result.set_status(
                             phantom.APP_ERROR,
@@ -1634,7 +1790,9 @@ class Office365Connector(BaseConnector):
                 self.save_progress(error)
                 return action_result.set_status(phantom.APP_ERROR, error)
 
-        ret_val, response = self._make_rest_call_helper(action_result, endpoint, data=json.dumps(body), method="post")
+        ret_val, response = self._make_rest_call_helper(
+            action_result, endpoint, data=json.dumps(body), method="post"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1669,7 +1827,9 @@ class Office365Connector(BaseConnector):
                 self.save_progress(error)
                 return action_result.set_status(phantom.APP_ERROR, error)
 
-        ret_val, response = self._make_rest_call_helper(action_result, endpoint, data=json.dumps(body), method="post")
+        ret_val, response = self._make_rest_call_helper(
+            action_result, endpoint, data=json.dumps(body), method="post"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1700,7 +1860,9 @@ class Office365Connector(BaseConnector):
         email_addr = param["email_address"]
         message_id = param["id"]
         send_decline_response = param.get("send_decline_response")
-        endpoint = f"/users/{_quote_path_segment(email_addr)}/events/{_quote_path_segment(message_id)}"
+        endpoint = (
+            f"/users/{_quote_path_segment(email_addr)}/events/{_quote_path_segment(message_id)}"
+        )
         method = "delete"
         data = None
         if send_decline_response:
@@ -1730,7 +1892,9 @@ class Office365Connector(BaseConnector):
 
         action_result.update_summary({"events_matched": action_result.get_data_size()})
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved out of office status")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved out of office status"
+        )
 
     def _handle_list_events(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -1773,7 +1937,9 @@ class Office365Connector(BaseConnector):
         if phantom.is_fail(ret_val):
             msg = action_result.get_message()
             if "$top" in msg or "$top/top" in msg:
-                msg += "The '$top' parameter is already used internally to handle pagination logic. "
+                msg += (
+                    "The '$top' parameter is already used internally to handle pagination logic. "
+                )
                 msg += "If you want to restrict results in terms of number of output results, you can use the 'limit' parameter."
                 return action_result.set_status(phantom.APP_ERROR, msg)
             return action_result.get_status()
@@ -1784,7 +1950,10 @@ class Office365Connector(BaseConnector):
             return action_result.set_status(phantom.APP_SUCCESS, MSGOFFICE365_NO_DATA_FOUND)
 
         for event in events:
-            attendees = [attendee.get("emailAddress", {}).get("name") for attendee in event.get("attendees", [])]
+            attendees = [
+                attendee.get("emailAddress", {}).get("name")
+                for attendee in event.get("attendees", [])
+            ]
             event["attendee_list"] = ", ".join(attendees)
             action_result.add_data(event)
 
@@ -1864,7 +2033,8 @@ class Office365Connector(BaseConnector):
 
             if not group:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"There is no such {identificator} group name, Please check the correct spelling or existence"
+                    phantom.APP_ERROR,
+                    f"There is no such {identificator} group name, Please check the correct spelling or existence",
                 )
             group_id = group[0]["id"]
 
@@ -1874,7 +2044,9 @@ class Office365Connector(BaseConnector):
         if transitive_members:
             endpoint = f"/groups/{group_id}/transitiveMembers"
 
-        ret_val, members = self._paginator(action_result, endpoint, limit, query=query, is_advance_query=is_advance_query)
+        ret_val, members = self._paginator(
+            action_result, endpoint, limit, query=query, is_advance_query=is_advance_query
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1890,7 +2062,9 @@ class Office365Connector(BaseConnector):
 
         return action_result.set_status(
             phantom.APP_SUCCESS,
-            "Successfully retrieved {} group member{}".format(num_members, "" if num_members == 1 else "s"),
+            "Successfully retrieved {} group member{}".format(
+                num_members, "" if num_members == 1 else "s"
+            ),
         )
 
     def _handle_list_users(self, param):
@@ -1993,7 +2167,9 @@ class Office365Connector(BaseConnector):
         self.debug_print(rule)
         action_result.add_data(rule)
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved specified inbox rule")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved specified inbox rule"
+        )
 
     def _handle_list_folders(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -2028,7 +2204,9 @@ class Office365Connector(BaseConnector):
                     if phantom.is_fail(ret_val):
                         return action_result.get_status()
         else:
-            ret_val = self._list_child_folders(action_result, list_folder, user_id=user_id, folder_id=folder_id)
+            ret_val = self._list_child_folders(
+                action_result, list_folder, user_id=user_id, folder_id=folder_id
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -2041,7 +2219,9 @@ class Office365Connector(BaseConnector):
 
         return action_result.set_status(
             phantom.APP_SUCCESS,
-            "Successfully retrieved {} mail folder{}".format(num_folders, "" if num_folders == 1 else "s"),
+            "Successfully retrieved {} mail folder{}".format(
+                num_folders, "" if num_folders == 1 else "s"
+            ),
         )
 
     def _fetch_root_folders(self, action_result, user_id):
@@ -2060,10 +2240,14 @@ class Office365Connector(BaseConnector):
 
         return phantom.APP_SUCCESS, folders
 
-    def _list_child_folders(self, action_result, list_folder, user_id, parent_folder=None, folder_id=None):
+    def _list_child_folders(
+        self, action_result, list_folder, user_id, parent_folder=None, folder_id=None
+    ):
         # fetching root level folders
         if not folder_id:
-            ret_val, child_folders = self._fetch_child_folders(action_result, user_id, parent_folder["id"])
+            ret_val, child_folders = self._fetch_child_folders(
+                action_result, user_id, parent_folder["id"]
+            )
         else:
             ret_val, child_folders = self._fetch_child_folders(action_result, user_id, folder_id)
 
@@ -2163,7 +2347,11 @@ class Office365Connector(BaseConnector):
             select_list.append("sender")
         if "properties_list" in param:
             properties_list = param["properties_list"]
-            properties_list = [property.strip() for property in properties_list.strip().split(",") if property.strip()]
+            properties_list = [
+                property.strip()
+                for property in properties_list.strip().split(",")
+                if property.strip()
+            ]
             select_list += properties_list
 
         if select_list:
@@ -2174,7 +2362,9 @@ class Office365Connector(BaseConnector):
             return action_result.get_status()
 
         if "internetMessageHeaders" in response:
-            response["internetMessageHeaders"] = self._flatten_headers(response["internetMessageHeaders"])
+            response["internetMessageHeaders"] = self._flatten_headers(
+                response["internetMessageHeaders"]
+            )
 
         action_result.add_data(response)
 
@@ -2279,20 +2469,32 @@ class Office365Connector(BaseConnector):
                 return action_result.get_status()
 
             if emails and not high_water:
-                high_water = datetime.strptime(emails[0]["lastModifiedDateTime"], O365_TIME_FORMAT).strftime(O365_TIME_FORMAT)
+                high_water = datetime.strptime(
+                    emails[0]["lastModifiedDateTime"], O365_TIME_FORMAT
+                ).strftime(O365_TIME_FORMAT)
 
             failed_email_ids = []
             for index, email in enumerate(emails):
                 try:
-                    self.send_progress("Processing email # {} with ID ending in: {}".format(index + 1, email["id"][-10:]))
+                    self.send_progress(
+                        "Processing email # {} with ID ending in: {}".format(
+                            index + 1, email["id"][-10:]
+                        )
+                    )
                     ret_val = self._process_email_data(config, action_result, endpoint, email)
                     if phantom.is_fail(ret_val):
                         failed_email_ids.append(email.get("id"))
-                        self.debug_print("Error occurred while processing email ID: {}. {}".format(email.get("id"), action_result.get_message()))
+                        self.debug_print(
+                            "Error occurred while processing email ID: {}. {}".format(
+                                email.get("id"), action_result.get_message()
+                            )
+                        )
                 except Exception as e:
                     failed_email_ids.append(email.get("id"))
                     error_msg = _get_error_msg_from_exception(e, self)
-                    self.debug_print(f"Exception occurred while processing email ID: {email.get('id')}. {error_msg}")
+                    self.debug_print(
+                        f"Exception occurred while processing email ID: {email.get('id')}. {error_msg}"
+                    )
 
             if failed_email_ids:
                 return action_result.set_status(
@@ -2363,9 +2565,13 @@ class Office365Connector(BaseConnector):
             start_time = self._state["last_time"]
 
         if not config.get("email_address"):
-            return action_result.set_status(phantom.APP_ERROR, "Email Address to ingest must be supplied in asset!")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Email Address to ingest must be supplied in asset!"
+            )
         elif not config.get("folder"):
-            return action_result.set_status(phantom.APP_ERROR, "Folder to ingest from must be supplied in asset!")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Folder to ingest from must be supplied in asset!"
+            )
 
         endpoint = f"/users/{_quote_path_segment(config.get('email_address'))}"
 
@@ -2373,7 +2579,9 @@ class Office365Connector(BaseConnector):
             folder = config.get("folder", "")
             if config.get("get_folder_id", True):
                 try:
-                    dir_id, error, _ = self._get_folder_id(action_result, folder, config.get("email_address"))
+                    dir_id, error, _ = self._get_folder_id(
+                        action_result, folder, config.get("email_address")
+                    )
                 except ReturnException as e:
                     self._dump_error_log(e)
 
@@ -2399,7 +2607,9 @@ class Office365Connector(BaseConnector):
         total_ingested = 0
 
         if not self.is_poll_now() and ingest_manner == "latest first":
-            return self._handle_latest_first_poll(action_result, config, endpoint, params, max_emails)
+            return self._handle_latest_first_poll(
+                action_result, config, endpoint, params, max_emails
+            )
 
         if not self.is_poll_now() and self._state.get(MSGOFFICE365_LATEST_FIRST_NEXT_LINK):
             self._clear_latest_first_poll_state()
@@ -2411,7 +2621,9 @@ class Office365Connector(BaseConnector):
 
         for _ in range(MSGOFFICE365_MAX_POLL_CYCLES):
             self._duplicate_count = 0
-            ret_val, emails = self._paginator(action_result, endpoint, limit=cur_limit, params=params)
+            ret_val, emails = self._paginator(
+                action_result, endpoint, limit=cur_limit, params=params
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
@@ -2423,20 +2635,32 @@ class Office365Connector(BaseConnector):
 
             self.save_progress(f"Total emails fetched: {total_emails}")
             if self.is_poll_now():
-                self.save_progress("Ingesting all possible artifacts (ignoring maximum artifacts value) for POLL NOW")
+                self.save_progress(
+                    "Ingesting all possible artifacts (ignoring maximum artifacts value) for POLL NOW"
+                )
 
             for index, email in enumerate(emails):
                 try:
-                    self.send_progress("Processing email # {} with ID ending in: {}".format(index + 1, email["id"][-10:]))
+                    self.send_progress(
+                        "Processing email # {} with ID ending in: {}".format(
+                            index + 1, email["id"][-10:]
+                        )
+                    )
                     ret_val = self._process_email_data(config, action_result, endpoint, email)
                     if phantom.is_fail(ret_val):
                         failed_email_ids.append(email.get("id"))
 
-                        self.debug_print("Error occurred while processing email ID: {}. {}".format(email.get("id"), action_result.get_message()))
+                        self.debug_print(
+                            "Error occurred while processing email ID: {}. {}".format(
+                                email.get("id"), action_result.get_message()
+                            )
+                        )
                 except Exception as e:
                     failed_email_ids.append(email.get("id"))
                     error_msg = _get_error_msg_from_exception(e, self)
-                    self.debug_print(f"Exception occurred while processing email ID: {email.get('id')}. {error_msg}")
+                    self.debug_print(
+                        f"Exception occurred while processing email ID: {email.get('id')}. {error_msg}"
+                    )
 
             if failed_email_ids:
                 return action_result.set_status(
@@ -2445,7 +2669,9 @@ class Office365Connector(BaseConnector):
                 )
 
             if not self.is_poll_now():
-                last_time = datetime.strptime(emails[email_index]["lastModifiedDateTime"], O365_TIME_FORMAT).strftime(O365_TIME_FORMAT)
+                last_time = datetime.strptime(
+                    emails[email_index]["lastModifiedDateTime"], O365_TIME_FORMAT
+                ).strftime(O365_TIME_FORMAT)
                 self._state["last_time"] = last_time
                 self.save_state(deepcopy(self._state))
 
@@ -2454,7 +2680,9 @@ class Office365Connector(BaseConnector):
 
                 # Duplication logic should only work for the oldest first order and if we have more data on the server.
                 if total_emails >= cur_limit and email_index == -1:
-                    cur_limit, total_ingested = self._manage_data_duplication(emails, total_ingested, cur_limit, max_emails)
+                    cur_limit, total_ingested = self._manage_data_duplication(
+                        emails, total_ingested, cur_limit, max_emails
+                    )
                     if not cur_limit:
                         break
                 else:
@@ -2580,7 +2808,9 @@ class Office365Connector(BaseConnector):
             messages = []
             ret_val = False
             for folder_id in folder_ids:
-                folder_endpoint = f"{endpoint}/mailFolders/{_quote_path_segment(folder_id)}/messages"
+                folder_endpoint = (
+                    f"{endpoint}/mailFolders/{_quote_path_segment(folder_id)}/messages"
+                )
                 folder_ret_val, folder_messages = self._paginator(
                     action_result,
                     folder_endpoint + query,
@@ -2601,7 +2831,9 @@ class Office365Connector(BaseConnector):
         if phantom.is_fail(ret_val):
             msg = action_result.get_message()
             if "$top" in msg or "$top/top" in msg:
-                msg += "The '$top' parameter is already used internally to handle pagination logic. "
+                msg += (
+                    "The '$top' parameter is already used internally to handle pagination logic. "
+                )
                 msg += "If you want to restrict results in terms of number of output results, you can use the 'limit' parameter."
                 return action_result.set_status(phantom.APP_ERROR, msg)
             return action_result.get_status()
@@ -2695,7 +2927,9 @@ class Office365Connector(BaseConnector):
         data = json.dumps({"displayName": folder})
         endpoint = f"/users/{_quote_path_segment(email)}/mailFolders"
 
-        ret_val, response = self._make_rest_call_helper(action_result, endpoint, data=data, method="post")
+        ret_val, response = self._make_rest_call_helper(
+            action_result, endpoint, data=data, method="post"
+        )
         if phantom.is_fail(ret_val):
             raise ReturnException()
 
@@ -2713,7 +2947,9 @@ class Office365Connector(BaseConnector):
         data = json.dumps({"displayName": folder})
         endpoint = f"/users/{_quote_path_segment(email)}/mailFolders/{_quote_path_segment(parent_id)}/childFolders"
 
-        ret_val, response = self._make_rest_call_helper(action_result, endpoint, data=data, method="post")
+        ret_val, response = self._make_rest_call_helper(
+            action_result, endpoint, data=data, method="post"
+        )
         if phantom.is_fail(ret_val):
             raise ReturnException()
 
@@ -2792,11 +3028,15 @@ class Office365Connector(BaseConnector):
 
                     if not dir_id:
                         if minusp:
-                            dir_id = self._new_child_folder(action_result, subf, parent_id, email, pathsofar)
+                            dir_id = self._new_child_folder(
+                                action_result, subf, parent_id, email, pathsofar
+                            )
                             action_result.add_data(self._currentdir)
 
                         else:
-                            msg = f"Error({subf}): child folder doesn't exists in folder {pathsofar}"
+                            msg = (
+                                f"Error({subf}): child folder doesn't exists in folder {pathsofar}"
+                            )
                             self.save_progress(msg)
                             return action_result.set_status(phantom.APP_ERROR, msg)
 
@@ -2877,9 +3117,13 @@ class Office365Connector(BaseConnector):
         if bcc_emails:
             msg["bccRecipients"] = [self._email_to_recipient(email) for email in bcc_emails]
         if headers:
-            msg["internetMessageHeaders"] = [{"name": key, "value": value} for key, value in headers.items()]
+            msg["internetMessageHeaders"] = [
+                {"name": key, "value": value} for key, value in headers.items()
+            ]
 
-        ret_val, response = self._make_rest_call_helper(action_result, endpoint, method="post", headers=req_headers, data=json.dumps(msg))
+        ret_val, response = self._make_rest_call_helper(
+            action_result, endpoint, method="post", headers=req_headers, data=json.dumps(msg)
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -2888,16 +3132,22 @@ class Office365Connector(BaseConnector):
         return action_result, message_id
 
     def _send_draft_message(self, action_result, user_id, message_id):
-        endpoint = f"/users/{_quote_path_segment(user_id)}/messages/{_quote_path_segment(message_id)}/send"
+        endpoint = (
+            f"/users/{_quote_path_segment(user_id)}/messages/{_quote_path_segment(message_id)}/send"
+        )
 
         ret_val, _ = self._make_rest_call_helper(action_result, endpoint, method="post")
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to send draft email with id: {message_id}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to send draft email with id: {message_id}"
+            ), None
 
         return action_result, message_id
 
     def _get_vault_info(self, vault_id):
-        _, _, vault_infos = phantom_vault.vault_info(container_id=self.get_container_id(), vault_id=vault_id)
+        _, _, vault_infos = phantom_vault.vault_info(
+            container_id=self.get_container_id(), vault_id=vault_id
+        )
         if not vault_infos:
             _, _, vault_infos = phantom_vault.vault_info(vault_id=vault_id)
         return vault_infos[0] if vault_infos else None
@@ -2905,12 +3155,18 @@ class Office365Connector(BaseConnector):
     def _add_attachment_to_message(self, action_result, vault_id, user_id, message_id):
         vault_info = self._get_vault_info(vault_id)
         if not vault_info:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to find vault entry {vault_id}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to find vault entry {vault_id}"
+            ), None
 
         if vault_info["size"] > MSGOFFICE365_UPLOAD_SESSION_CUTOFF:
-            ret_val, attachment_id = self._upload_large_attachment(action_result, vault_info, user_id, message_id)
+            ret_val, attachment_id = self._upload_large_attachment(
+                action_result, vault_info, user_id, message_id
+            )
         else:
-            ret_val, attachment_id = self._upload_small_attachment(action_result, vault_info, user_id, message_id)
+            ret_val, attachment_id = self._upload_small_attachment(
+                action_result, vault_info, user_id, message_id
+            )
 
         return ret_val, attachment_id
 
@@ -2925,9 +3181,13 @@ class Office365Connector(BaseConnector):
             "contentBytes": base64.b64encode(file_content).decode("ascii"),
             "contentId": vault_info["vault_id"],
         }
-        ret_val, response = self._make_rest_call_helper(action_result, endpoint, method="post", data=json.dumps(data))
+        ret_val, response = self._make_rest_call_helper(
+            action_result, endpoint, method="post", data=json.dumps(data)
+        )
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, "Failed to upload vault entry {}".format(vault_info["vault_id"])), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Failed to upload vault entry {}".format(vault_info["vault_id"])
+            ), None
         attachment_id = response["id"]
         return phantom.APP_SUCCESS, attachment_id
 
@@ -2943,9 +3203,13 @@ class Office365Connector(BaseConnector):
                 "size": file_size,
             }
         }
-        ret_val, response = self._make_rest_call_helper(action_result, endpoint, method="post", data=json.dumps(data))
+        ret_val, response = self._make_rest_call_helper(
+            action_result, endpoint, method="post", data=json.dumps(data)
+        )
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, "Failed to upload vault entry {}".format(vault_info["vault_id"])), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Failed to upload vault entry {}".format(vault_info["vault_id"])
+            ), None
         upload_url = response.get("uploadUrl")
         if not _is_expected_upload_url(upload_url):
             return (
@@ -2975,7 +3239,9 @@ class Office365Connector(BaseConnector):
                         )
                     except Exception as e:
                         error_msg = _get_error_msg_from_exception(e, self)
-                        return action_result.set_status(phantom.APP_ERROR, f"Failed to upload file. {error_msg}"), None
+                        return action_result.set_status(
+                            phantom.APP_ERROR, f"Failed to upload file. {error_msg}"
+                        ), None
 
                     if _is_redirect_status(response.status_code):
                         return (
@@ -3028,21 +3294,29 @@ class Office365Connector(BaseConnector):
                     self.debug_print(f"Retrying after {retry_time} seconds")
                     time.sleep(retry_time + 1)
                 else:
-                    return action_result.set_status(phantom.APP_ERROR, "File upload retry count must be greater than zero"), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "File upload retry count must be greater than zero"
+                    ), None
 
         result_location = response.headers.get("Location", "no_location_found")
         match = re.search(r"Attachments\('(?P<attachment_id>[^']+)'\)", result_location)
         if not match:
-            return action_result.set_status(phantom.APP_ERROR, f"Unable to extract attachment id from url {result_location}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Unable to extract attachment id from url {result_location}"
+            ), None
         attachment_id = match.group("attachment_id")
         return phantom.APP_SUCCESS, attachment_id
 
     def _get_message(self, action_result, user_id, message_id):
-        endpoint = f"/users/{_quote_path_segment(user_id)}/messages/{_quote_path_segment(message_id)}"
+        endpoint = (
+            f"/users/{_quote_path_segment(user_id)}/messages/{_quote_path_segment(message_id)}"
+        )
 
         ret_val, response = self._make_rest_call_helper(action_result, endpoint, method="get")
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to get email with id: {message_id}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to get email with id: {message_id}"
+            ), None
 
         return action_result, response
 
@@ -3061,14 +3335,25 @@ class Office365Connector(BaseConnector):
         try:
             headers = json.loads(param.get("headers", "{}"))
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Please enter headers in a valid JSON format")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please enter headers in a valid JSON format"
+            )
 
         body = param["body"]
-        vault_ids = [vault_id for x in param.get("attachments", "").split(",") if (vault_id := x.strip())]
+        vault_ids = [
+            vault_id for x in param.get("attachments", "").split(",") if (vault_id := x.strip())
+        ]
 
         self.save_progress("Creating draft message")
         ret_val, message_id = self._create_draft_message(
-            action_result, subject, body, from_email, headers=headers, to_emails=to_emails, cc_emails=cc_emails, bcc_emails=bcc_emails
+            action_result,
+            subject,
+            body,
+            from_email,
+            headers=headers,
+            to_emails=to_emails,
+            cc_emails=cc_emails,
+            bcc_emails=bcc_emails,
         )
         if phantom.is_fail(ret_val):
             return action_result
@@ -3077,7 +3362,9 @@ class Office365Connector(BaseConnector):
         attachments = []
         for vault_id in vault_ids:
             self.save_progress(f"Creating attachment for vault id: {vault_id}")
-            ret_val, attachment_id = self._add_attachment_to_message(action_result, vault_id, from_email, message_id)
+            ret_val, attachment_id = self._add_attachment_to_message(
+                action_result, vault_id, from_email, message_id
+            )
             if phantom.is_fail(ret_val):
                 return action_result
             self.save_progress(f"Created attachment with id: {attachment_id}")
@@ -3099,7 +3386,9 @@ class Office365Connector(BaseConnector):
         action_result.add_data(message_details)
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully sent email")
 
-    def _paginator(self, action_result, endpoint, limit=None, params=None, query=None, is_advance_query=False):
+    def _paginator(
+        self, action_result, endpoint, limit=None, params=None, query=None, is_advance_query=False
+    ):
         """
         This action is used to create an iterator that will paginate through responses from called methods.
 
@@ -3132,7 +3421,9 @@ class Office365Connector(BaseConnector):
             headers["ConsistencyLevel"] = "eventual"
 
         for _ in range(MSGOFFICE365_MAX_PAGINATION_PAGES):
-            ret_val, response = self._make_rest_call_helper(action_result, endpoint, nextLink=next_link, params=params, headers=headers)
+            ret_val, response = self._make_rest_call_helper(
+                action_result, endpoint, nextLink=next_link, params=params, headers=headers
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
@@ -3175,13 +3466,17 @@ class Office365Connector(BaseConnector):
         email_addr = param["email_address"]
         message_id = param["id"]
 
-        endpoint = f"/users/{_quote_path_segment(email_addr)}/messages/{_quote_path_segment(message_id)}"
+        endpoint = (
+            f"/users/{_quote_path_segment(email_addr)}/messages/{_quote_path_segment(message_id)}"
+        )
 
         categories = param.get("categories")
         subject = param.get("subject")
 
         if subject is None and categories is None:
-            return action_result.set_status(phantom.APP_ERROR, "Please specify one of the email properties to update")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please specify one of the email properties to update"
+            )
 
         data_to_send = {}
         if categories is not None:
@@ -3192,7 +3487,9 @@ class Office365Connector(BaseConnector):
             data_to_send["subject"] = subject
 
         self.save_progress("Updating email")
-        ret_val, _ = self._make_rest_call_helper(action_result, endpoint, method="patch", data=json.dumps(data_to_send))
+        ret_val, _ = self._make_rest_call_helper(
+            action_result, endpoint, method="patch", data=json.dumps(data_to_send)
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -3221,13 +3518,17 @@ class Office365Connector(BaseConnector):
         ret_val, response = self._make_rest_call_helper(
             action_result,
             endpoint,
-            data=json.dumps({"IsMessageMoveRequested": is_message_move_requested, "ReportAction": report_action}),
+            data=json.dumps(
+                {"IsMessageMoveRequested": is_message_move_requested, "ReportAction": report_action}
+            ),
             method="post",
             beta=True,
         )
 
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to report email with ID {message} as '{report_action}'")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to report email with ID {message} as '{report_action}'"
+            )
 
         action_result.add_data(response)
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -3240,15 +3541,23 @@ class Office365Connector(BaseConnector):
         user = param["user_id"]
         move_to_junk_folder = param.get("move_to_junk_folder", False)
 
-        endpoint = f"/users/{_quote_path_segment(user)}/messages/{_quote_path_segment(message)}/markAsJunk"
+        endpoint = (
+            f"/users/{_quote_path_segment(user)}/messages/{_quote_path_segment(message)}/markAsJunk"
+        )
         self.save_progress(f"endpoint {endpoint}")
 
         ret_val, response = self._make_rest_call_helper(
-            action_result, endpoint, data=json.dumps({"moveToJunk": move_to_junk_folder}), method="post", beta=True
+            action_result,
+            endpoint,
+            data=json.dumps({"moveToJunk": move_to_junk_folder}),
+            method="post",
+            beta=True,
         )
 
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, f"Moving email  with id: {message} to junk folder failed")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Moving email  with id: {message} to junk folder failed"
+            )
 
         action_result.add_data(response)
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -3265,11 +3574,17 @@ class Office365Connector(BaseConnector):
         self.save_progress(f"endpoint {endpoint}")
 
         ret_val, response = self._make_rest_call_helper(
-            action_result, endpoint, data=json.dumps({"moveToInbox": move_to_inbox}), method="post", beta=True
+            action_result,
+            endpoint,
+            data=json.dumps({"moveToInbox": move_to_inbox}),
+            method="post",
+            beta=True,
         )
 
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, f"Moving email  with id: {message} to inbox folder failed")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Moving email  with id: {message} to inbox folder failed"
+            )
 
         action_result.add_data(response)
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -3283,7 +3598,9 @@ class Office365Connector(BaseConnector):
 
         endpoint = "/users"
         filter_value = str(email).replace("'", "''")
-        params = {"$filter": f"startswith(displayName,'{filter_value}') or startswith(mail,'{filter_value}')"}
+        params = {
+            "$filter": f"startswith(displayName,'{filter_value}') or startswith(mail,'{filter_value}')"
+        }
         ret_val, responses = self._make_rest_call_helper(action_result, endpoint, params=params)
         self.save_progress(f"Fetching user ended witch {ret_val}")
 
@@ -3294,17 +3611,32 @@ class Office365Connector(BaseConnector):
             user_id = response.get("id")
 
             user_id = _quote_path_segment(user_id)
-            endpoint_other_mails = f"/users/{user_id}?$select=mailNickname,proxyAddresses,otherMails"
+            endpoint_other_mails = (
+                f"/users/{user_id}?$select=mailNickname,proxyAddresses,otherMails"
+            )
             endpoint_other_address = f"/users/{user_id}?$select=city,state,street,postalCode"
             endpoint_mailbox = f"/users/{user_id}/mailboxSettings/userPurpose"
 
-            ret_val_proxy, response_proxy = self._make_rest_call_helper(action_result, endpoint_other_mails)
-            ret_val_address, response_address = self._make_rest_call_helper(action_result, endpoint_other_address)
-            ret_val_mailbox, response_mailbox = self._make_rest_call_helper(action_result, endpoint_mailbox)
+            ret_val_proxy, response_proxy = self._make_rest_call_helper(
+                action_result, endpoint_other_mails
+            )
+            ret_val_address, response_address = self._make_rest_call_helper(
+                action_result, endpoint_other_address
+            )
+            ret_val_mailbox, response_mailbox = self._make_rest_call_helper(
+                action_result, endpoint_mailbox
+            )
 
-            self.save_progress(f"Got statuses: mails: {ret_val_proxy}, address: {ret_val_address}, mailbox: {ret_val_mailbox}")
+            self.save_progress(
+                f"Got statuses: mails: {ret_val_proxy}, address: {ret_val_address}, mailbox: {ret_val_mailbox}"
+            )
 
-            action_result.add_data(response | response_proxy | response_address | (response_mailbox or {"userPurpose": None}))
+            action_result.add_data(
+                response
+                | response_proxy
+                | response_address
+                | (response_mailbox or {"userPurpose": None})
+            )
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -3327,9 +3659,13 @@ class Office365Connector(BaseConnector):
 
         # Limit should not exceed 100 per request for timeout reasons
         if limit > 100:
-            return action_result.set_status(phantom.APP_ERROR, "Limit should not exceed 100 messages per request")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Limit should not exceed 100 messages per request"
+            )
 
-        ret_val, offset = _validate_integer(action_result, offset, "'offset' action", allow_zero=True)
+        ret_val, offset = _validate_integer(
+            action_result, offset, "'offset' action", allow_zero=True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -3343,9 +3679,15 @@ class Office365Connector(BaseConnector):
 
         date_filters = []
         if param.get("start_date"):
-            date_filters.append(MSGOFFICE365_RECEIVED_DATE_FILTER.format(operator="ge", date=param.get("start_date")))
+            date_filters.append(
+                MSGOFFICE365_RECEIVED_DATE_FILTER.format(
+                    operator="ge", date=param.get("start_date")
+                )
+            )
         if param.get("end_date"):
-            date_filters.append(MSGOFFICE365_RECEIVED_DATE_FILTER.format(operator="le", date=param.get("end_date")))
+            date_filters.append(
+                MSGOFFICE365_RECEIVED_DATE_FILTER.format(operator="le", date=param.get("end_date"))
+            )
 
         if date_filters:
             params["$filter"] = MSGOFFICE365_DATE_FILTER_AND.join(date_filters)
@@ -3378,21 +3720,29 @@ class Office365Connector(BaseConnector):
                 if ingest:
                     try:
                         # Ingest email data
-                        ret_val = self._process_email_data(self.get_config(), action_result, endpoint, email)
+                        ret_val = self._process_email_data(
+                            self.get_config(), action_result, endpoint, email
+                        )
                         if phantom.is_fail(ret_val):
                             failed_email_ids += 1
                             continue
 
                     except Exception as e:
                         failed_email_ids += 1
-                        self.debug_print(f"Exception occurred while processing email ID: {email.get('id')}. Error: {e!s}")
+                        self.debug_print(
+                            f"Exception occurred while processing email ID: {email.get('id')}. Error: {e!s}"
+                        )
 
             except Exception as e:
                 failed_email_ids += 1
-                self.debug_print(f"Exception occurred while processing email ID: {email.get('id')}. Error: {e!s}")
+                self.debug_print(
+                    f"Exception occurred while processing email ID: {email.get('id')}. Error: {e!s}"
+                )
 
         if failed_email_ids == total_emails and total_emails > 0:
-            return action_result.set_status(phantom.APP_ERROR, f"Error occurred while processing all {total_emails} email IDs.")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error occurred while processing all {total_emails} email IDs."
+            )
 
         summary = action_result.update_summary({})
         summary["total_messages"] = total_emails
@@ -3404,7 +3754,9 @@ class Office365Connector(BaseConnector):
 
         status_msg = f"Successfully retrieved {total_emails} messages from {email_address}'s {folder} folder (offset: {offset})"
         if ingest:
-            status_msg += f" and ingested {total_emails - failed_email_ids - duplicate_count} new messages"
+            status_msg += (
+                f" and ingested {total_emails - failed_email_ids - duplicate_count} new messages"
+            )
             if duplicate_count:
                 status_msg += f" ({duplicate_count} duplicates skipped)"
             if failed_email_ids:
@@ -3529,7 +3881,9 @@ class Office365Connector(BaseConnector):
         # Check non-interactive is enabled for CBA auth
         if not self._admin_consent:
             self.save_progress(MSGOFFICE365_CBA_ADMIN_CONSENT_ERROR)
-            return action_result.set_status(phantom.APP_ERROR, MSGOFFICE365_CBA_ADMIN_CONSENT_ERROR), None
+            return action_result.set_status(
+                phantom.APP_ERROR, MSGOFFICE365_CBA_ADMIN_CONSENT_ERROR
+            ), None
 
         ret_val, self._private_key = self._get_private_key(action_result)
 
@@ -3540,7 +3894,10 @@ class Office365Connector(BaseConnector):
             app = msal.ConfidentialClientApplication(
                 self._client_id,
                 authority=MSGOFFICE365_AUTHORITY_URL.format(tenant=self._tenant),
-                client_credential={"thumbprint": self._thumbprint, "private_key": self._private_key},
+                client_credential={
+                    "thumbprint": self._thumbprint,
+                    "private_key": self._private_key,
+                },
             )
         except Exception as e:
             error_msg = _get_error_msg_from_exception(e, self)
@@ -3557,7 +3914,9 @@ class Office365Connector(BaseConnector):
 
         if error := res_json.get("error"):
             # replace thumbprint to dummy value
-            error_message = f"{error}: {res_json.get('error_description')}".replace(self._thumbprint[4:], "xxxxxxxxxxxxxxxxxxx")
+            error_message = f"{error}: {res_json.get('error_description')}".replace(
+                self._thumbprint[4:], "xxxxxxxxxxxxxxxxxxx"
+            )
             return action_result.set_status(phantom.APP_ERROR, error_message), None
 
         self._state.pop("admin_auth", None)
@@ -3601,7 +3960,9 @@ class Office365Connector(BaseConnector):
                 )
 
         self.debug_print("Generating token...")
-        return self._make_rest_call(action_result, req_url, headers=headers, data=data, method="post")
+        return self._make_rest_call(
+            action_result, req_url, headers=headers, data=data, method="post"
+        )
 
     def _get_token(self, action_result):
         # Determine the authentication type and function to generate the access token
@@ -3652,7 +4013,9 @@ class Office365Connector(BaseConnector):
             self.debug_print(MSGOFFICE365_STATE_FILE_CORRUPT_ERROR)
             self._reset_state_file()
 
-            return action_result.set_status(phantom.APP_ERROR, MSGOFFICE365_STATE_FILE_CORRUPT_ERROR)
+            return action_result.set_status(
+                phantom.APP_ERROR, MSGOFFICE365_STATE_FILE_CORRUPT_ERROR
+            )
 
         # Scenario -
         #
@@ -3663,10 +4026,14 @@ class Office365Connector(BaseConnector):
 
         if self._admin_access:
             if self._access_token != self._state.get("admin_auth", {}).get("access_token"):
-                return action_result.set_status(phantom.APP_ERROR, MSGOFFICE365_INVALID_PERMISSION_ERROR)
+                return action_result.set_status(
+                    phantom.APP_ERROR, MSGOFFICE365_INVALID_PERMISSION_ERROR
+                )
         else:
             if self._access_token != self._state.get("non_admin_auth", {}).get("access_token"):
-                return action_result.set_status(phantom.APP_ERROR, MSGOFFICE365_INVALID_PERMISSION_ERROR)
+                return action_result.set_status(
+                    phantom.APP_ERROR, MSGOFFICE365_INVALID_PERMISSION_ERROR
+                )
 
         self.debug_print("Token generated successfully")
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -3679,7 +4046,9 @@ class Office365Connector(BaseConnector):
         ret_val, app_rest_url = self._get_url_to_app_rest(action_result)
         app_state = {}
         if phantom.is_fail(ret_val):
-            self.save_progress(f"Unable to get the URL to the app's REST Endpoint. Error: {action_result.get_message()}")
+            self.save_progress(
+                f"Unable to get the URL to the app's REST Endpoint. Error: {action_result.get_message()}"
+            )
             return action_result.set_status(phantom.APP_ERROR)
 
         # create the url that the oauth server should re-direct to after the auth is completed
@@ -3708,7 +4077,9 @@ class Office365Connector(BaseConnector):
                 self.save_progress(MSGOFFICE365_NON_ADMIN_SCOPE_ERROR)
                 return action_result.set_status(phantom.APP_ERROR)
             # Create the url authorization, this is the one pointing to the oauth server side
-            admin_consent_url = f"https://login.microsoftonline.com/{self._tenant}/oauth2/v2.0/authorize"
+            admin_consent_url = (
+                f"https://login.microsoftonline.com/{self._tenant}/oauth2/v2.0/authorize"
+            )
             admin_consent_url += f"?client_id={self._client_id}"
             admin_consent_url += f"&redirect_uri={redirect_uri}"
             admin_consent_url += f"&state={oauth_state}"
@@ -3719,13 +4090,17 @@ class Office365Connector(BaseConnector):
 
         # The URL that the user should open in a different tab.
         # This is pointing to a REST endpoint that points to the app
-        start_query = urllib.parse.urlencode({"asset_id": self._asset_id, "start_nonce": start_nonce})
+        start_query = urllib.parse.urlencode(
+            {"asset_id": self._asset_id, "start_nonce": start_nonce}
+        )
         url_to_show = f"{app_rest_url}/start_oauth?{start_query}"
 
         # Save the state, will be used by the request handler
         _save_app_state(app_state, self._asset_id, self)
 
-        self.save_progress("Please connect to the following URL from a different tab to continue the connectivity process")
+        self.save_progress(
+            "Please connect to the following URL from a different tab to continue the connectivity process"
+        )
         self.save_progress(url_to_show)
         self.save_progress(MSGOFFICE365_AUTHORIZE_TROUBLESHOOT_MSG)
 
@@ -3803,7 +4178,9 @@ class Office365Connector(BaseConnector):
 
         self._tenant = config["tenant"]
         self._client_id = config["client_id"]
-        self._auth_type = MSGOFFICE365_AUTH_TYPES.get(config.get("auth_type", MSGOFFICE365_AUTH_AUTOMATIC))
+        self._auth_type = MSGOFFICE365_AUTH_TYPES.get(
+            config.get("auth_type", MSGOFFICE365_AUTH_AUTOMATIC)
+        )
         self._client_secret = config.get("client_secret")
         self._admin_access = config.get("admin_access")
         self._admin_consent = config.get("admin_consent")
@@ -3830,7 +4207,9 @@ class Office365Connector(BaseConnector):
 
         self._number_of_retries = config.get("retry_count", MSGOFFICE365_DEFAULT_NUMBER_OF_RETRIES)
         ret_val, self._number_of_retries = _validate_integer(
-            self, self._number_of_retries, "'Maximum attempts to retry the API call' asset configuration"
+            self,
+            self._number_of_retries,
+            "'Maximum attempts to retry the API call' asset configuration",
         )
 
         if phantom.is_fail(ret_val):

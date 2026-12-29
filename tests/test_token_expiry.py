@@ -23,14 +23,27 @@ CONNECTOR = Path(__file__).resolve().parents[1] / "office365_connector.py"
 
 def _load_token_policy():
     tree = ast.parse(CONNECTOR.read_text())
-    connector = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Office365Connector")
+    connector = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "Office365Connector"
+    )
     methods = [
         node
         for node in connector.body
         if isinstance(node, ast.FunctionDef)
-        and node.name in {"_make_rest_call_helper", "_make_rest_call", "_get_token", "_generate_new_cba_access_token", "finalize"}
+        and node.name
+        in {
+            "_make_rest_call_helper",
+            "_make_rest_call",
+            "_get_token",
+            "_generate_new_cba_access_token",
+            "finalize",
+        }
     ]
-    policy = ast.ClassDef(name="TokenPolicy", bases=[], keywords=[], body=methods, decorator_list=[])
+    policy = ast.ClassDef(
+        name="TokenPolicy", bases=[], keywords=[], body=methods, decorator_list=[]
+    )
 
     class PhantomStub:
         APP_SUCCESS = 0
@@ -55,7 +68,9 @@ def _load_token_policy():
         "MSGOFFICE365_STATE_FILE_CORRUPT_ERROR": "State file is corrupt",
         "MSGOFFICE365_INVALID_PERMISSION_ERROR": "Token was not saved",
         "MSGOFFICE365_CBA_ADMIN_CONSENT_ERROR": "Admin consent is required",
-        "MSGOFFICE365_AUTH_FAILURE_MSG": run_path(str(CONNECTOR.with_name("office365_consts.py")))["MSGOFFICE365_AUTH_FAILURE_MSG"],
+        "MSGOFFICE365_AUTH_FAILURE_MSG": run_path(str(CONNECTOR.with_name("office365_consts.py")))[
+            "MSGOFFICE365_AUTH_FAILURE_MSG"
+        ],
         "MSGRAPH_API_URL": "https://graph.microsoft.com",
         "MSGOFFICE365_DEFAULT_REQUEST_TIMEOUT": 30,
         "MSGOFFICE365_AUTHORITY_URL": "https://login.microsoftonline.com/{tenant}",
@@ -66,7 +81,14 @@ def _load_token_policy():
         "_is_redirect_status": lambda status_code: 300 <= status_code < 400,
         "_is_expected_graph_url": lambda url: url.startswith("https://graph.microsoft.com/"),
     }
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[policy], type_ignores=[])), str(CONNECTOR), "exec"), namespace)
+    exec(
+        compile(
+            ast.fix_missing_locations(ast.Module(body=[policy], type_ignores=[])),
+            str(CONNECTOR),
+            "exec",
+        ),
+        namespace,
+    )
     return namespace["TokenPolicy"], PhantomStub, Clock
 
 
@@ -128,7 +150,9 @@ class TokenExpiryTests(unittest.TestCase):
                 self._access_token = "refreshed"
                 return action_result.set_status(self.phantom.APP_SUCCESS)
 
-            def _make_rest_call(self, action_result, url, verify, headers, params, data, method, **kwargs):
+            def _make_rest_call(
+                self, action_result, url, verify, headers, params, data, method, **kwargs
+            ):
                 self.requests.append((url, headers.copy(), kwargs))
                 if reject_stored and headers["Authorization"] == "Bearer stored":
                     return action_result.set_status(self.phantom.APP_ERROR, rejection_message), None
@@ -148,7 +172,9 @@ class TokenExpiryTests(unittest.TestCase):
         self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer stored")
 
     def test_valid_token_in_former_refresh_buffer_survives_oauth_outage(self):
-        connector = self._connector({"non_admin_auth": {"expires_at": 4600}}, False, refresh_status=self.phantom.APP_ERROR)
+        connector = self._connector(
+            {"non_admin_auth": {"expires_at": 4600}}, False, refresh_status=self.phantom.APP_ERROR
+        )
         self.clock.now = 4541
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
@@ -177,18 +203,26 @@ class TokenExpiryTests(unittest.TestCase):
         self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer stored")
 
     def test_early_graph_rejection_refreshes_and_retries_once(self):
-        connector = self._connector({"non_admin_auth": {"expires_at": 2000}}, False, reject_stored=True)
+        connector = self._connector(
+            {"non_admin_auth": {"expires_at": 2000}}, False, reject_stored=True
+        )
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(response, {"value": []})
         self.assertEqual(connector.refresh_calls, 1)
-        self.assertEqual([request[1]["Authorization"] for request in connector.requests], ["Bearer stored", "Bearer refreshed"])
+        self.assertEqual(
+            [request[1]["Authorization"] for request in connector.requests],
+            ["Bearer stored", "Bearer refreshed"],
+        )
 
     def test_invalid_token_lifetime_without_error_code_is_retried(self):
         connector = self._connector(
-            {"non_admin_auth": {"access_token": "stored"}}, False, reject_stored=True, rejection_message="Invalid token lifetime"
+            {"non_admin_auth": {"access_token": "stored"}},
+            False,
+            reject_stored=True,
+            rejection_message="Invalid token lifetime",
         )
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
@@ -245,7 +279,9 @@ class TokenExpiryTests(unittest.TestCase):
         try:
             action_result = ActionResult()
             connector = Harness()
-            status, response = connector._make_rest_call_helper(action_result, "/users/me/messages/1/$value", download=True)
+            status, response = connector._make_rest_call_helper(
+                action_result, "/users/me/messages/1/$value", download=True
+            )
         finally:
             policy_globals["requests"] = previous_requests
 
@@ -256,7 +292,12 @@ class TokenExpiryTests(unittest.TestCase):
         self.assertEqual(requests_stub.authorization, ["Bearer stored", "Bearer fresh"])
 
     def test_reactive_refresh_failure_stops_retry(self):
-        connector = self._connector({"non_admin_auth": {"expires_at": 2000}}, False, reject_stored=True, refresh_status=self.phantom.APP_ERROR)
+        connector = self._connector(
+            {"non_admin_auth": {"expires_at": 2000}},
+            False,
+            reject_stored=True,
+            refresh_status=self.phantom.APP_ERROR,
+        )
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
@@ -266,7 +307,12 @@ class TokenExpiryTests(unittest.TestCase):
         self.assertEqual(len(connector.requests), 1)
 
     def test_non_auth_graph_failure_does_not_retry(self):
-        connector = self._connector({"non_admin_auth": {"expires_at": 2000}}, False, reject_stored=True, rejection_message="BadRequest")
+        connector = self._connector(
+            {"non_admin_auth": {"expires_at": 2000}},
+            False,
+            reject_stored=True,
+            rejection_message="BadRequest",
+        )
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users", method="post")
 
@@ -288,7 +334,9 @@ class TokenExpiryTests(unittest.TestCase):
         self.assertEqual(len(connector.requests), 1)
 
     def test_admin_token_expiry_is_checked_against_admin_state(self):
-        connector = self._connector({"non_admin_auth": {"expires_at": 2000}, "admin_auth": {"expires_at": 900}}, True)
+        connector = self._connector(
+            {"non_admin_auth": {"expires_at": 2000}, "admin_auth": {"expires_at": 900}}, True
+        )
 
         status, _ = connector._make_rest_call_helper(ActionResult(), "/users")
 
@@ -297,7 +345,9 @@ class TokenExpiryTests(unittest.TestCase):
         self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer refreshed")
 
     def test_legacy_token_without_expiry_is_reused(self):
-        connector = self._connector({"non_admin_auth": {"access_token": "stored", "refresh_token": "renewal"}}, False)
+        connector = self._connector(
+            {"non_admin_auth": {"access_token": "stored", "refresh_token": "renewal"}}, False
+        )
 
         status, _ = connector._make_rest_call_helper(ActionResult(), "/users")
 
@@ -306,14 +356,21 @@ class TokenExpiryTests(unittest.TestCase):
         self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer stored")
 
     def test_legacy_token_is_refreshed_after_graph_rejection(self):
-        connector = self._connector({"non_admin_auth": {"access_token": "stored", "refresh_token": "renewal"}}, False, reject_stored=True)
+        connector = self._connector(
+            {"non_admin_auth": {"access_token": "stored", "refresh_token": "renewal"}},
+            False,
+            reject_stored=True,
+        )
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(response, {"value": []})
         self.assertEqual(connector.refresh_calls, 1)
-        self.assertEqual([request[1]["Authorization"] for request in connector.requests], ["Bearer stored", "Bearer refreshed"])
+        self.assertEqual(
+            [request[1]["Authorization"] for request in connector.requests],
+            ["Bearer stored", "Bearer refreshed"],
+        )
 
     def test_legacy_token_without_refresh_credentials_is_reused(self):
         connector = self._connector({"non_admin_auth": {"access_token": "stored"}}, False)
@@ -325,7 +382,9 @@ class TokenExpiryTests(unittest.TestCase):
         self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer stored")
 
     def test_failed_refresh_stops_graph_request(self):
-        connector = self._connector({"non_admin_auth": {"expires_at": 900}}, False, refresh_status=self.phantom.APP_ERROR)
+        connector = self._connector(
+            {"non_admin_auth": {"expires_at": 900}}, False, refresh_status=self.phantom.APP_ERROR
+        )
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
@@ -382,11 +441,17 @@ class TokenExpiryTests(unittest.TestCase):
                     pass
 
                 def acquire_token_for_client(self, scopes):
-                    return {"error": "temporarily_unavailable", "error_description": "Try again later"}
+                    return {
+                        "error": "temporarily_unavailable",
+                        "error_description": "Try again later",
+                    }
 
         class Harness(self.policy):
             def __init__(self):
-                self._state = {"admin_auth": {"access_token": "stored"}, "non_admin_auth": {"access_token": "other"}}
+                self._state = {
+                    "admin_auth": {"access_token": "stored"},
+                    "non_admin_auth": {"access_token": "other"},
+                }
                 self._thumbprint = "thumbprint"
                 self._certificate_private_key = "private_key"  # pragma: allowlist secret
                 self._admin_consent = True
@@ -419,7 +484,9 @@ class TokenExpiryTests(unittest.TestCase):
     def test_unexpected_pagination_url_does_not_refresh_token(self):
         connector = self._connector({"non_admin_auth": {"expires_at": 900}}, False)
 
-        status, response = connector._make_rest_call_helper(ActionResult(), "/users", nextLink="https://example.com/users")
+        status, response = connector._make_rest_call_helper(
+            ActionResult(), "/users", nextLink="https://example.com/users"
+        )
 
         self.assertEqual(status, self.phantom.APP_ERROR)
         self.assertIsNone(response)
@@ -429,15 +496,25 @@ class TokenExpiryTests(unittest.TestCase):
     def test_pagination_request_disables_redirects(self):
         connector = self._connector({"non_admin_auth": {"expires_at": 2000}}, False)
 
-        status, _ = connector._make_rest_call_helper(ActionResult(), "/users", nextLink="https://graph.microsoft.com/v1.0/users?$skiptoken=next")
+        status, _ = connector._make_rest_call_helper(
+            ActionResult(),
+            "/users",
+            nextLink="https://graph.microsoft.com/v1.0/users?$skiptoken=next",
+        )
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertFalse(connector.requests[0][2]["allow_redirects"])
 
     def test_pagination_retry_disables_redirects(self):
-        connector = self._connector({"non_admin_auth": {"expires_at": 2000}}, False, reject_stored=True)
+        connector = self._connector(
+            {"non_admin_auth": {"expires_at": 2000}}, False, reject_stored=True
+        )
 
-        status, _ = connector._make_rest_call_helper(ActionResult(), "/users", nextLink="https://graph.microsoft.com/v1.0/users?$skiptoken=next")
+        status, _ = connector._make_rest_call_helper(
+            ActionResult(),
+            "/users",
+            nextLink="https://graph.microsoft.com/v1.0/users?$skiptoken=next",
+        )
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(len(connector.requests), 2)
@@ -487,7 +564,9 @@ class TokenExpiryTests(unittest.TestCase):
         class Harness(self.policy):
             def __init__(self, auth_type):
                 self._auth_type = auth_type
-                self._client_secret = None if auth_type == "cba" else "configured"  # pragma: allowlist secret
+                self._client_secret = (
+                    None if auth_type == "cba" else "configured"
+                )  # pragma: allowlist secret
                 self._admin_access = auth_type == "cba"
                 self._admin_consent = self._admin_access
                 self._refresh_token = "renewal"
@@ -500,7 +579,11 @@ class TokenExpiryTests(unittest.TestCase):
 
             def _generate_new_oauth_access_token(self, action_result):
                 self.token_requests += 1
-                return 0, {"access_token": "refreshed", "refresh_token": "renewal", "expires_in": 3600}
+                return 0, {
+                    "access_token": "refreshed",
+                    "refresh_token": "renewal",
+                    "expires_in": 3600,
+                }
 
             def _generate_new_cba_access_token(self, action_result):
                 self.token_requests += 1
@@ -518,7 +601,9 @@ class TokenExpiryTests(unittest.TestCase):
             def debug_print(self, message):
                 pass
 
-            def _make_rest_call(self, action_result, url, verify, headers, params, data, method, **kwargs):
+            def _make_rest_call(
+                self, action_result, url, verify, headers, params, data, method, **kwargs
+            ):
                 self.requests.append(headers.copy())
                 return 0, {"value": []}
 
