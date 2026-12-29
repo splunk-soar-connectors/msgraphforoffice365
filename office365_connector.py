@@ -2347,9 +2347,9 @@ class Office365Connector(BaseConnector):
         if "properties_list" in param:
             properties_list = param["properties_list"]
             properties_list = [
-                property.strip()
-                for property in properties_list.strip().split(",")
-                if property.strip()
+                property_name.strip()
+                for property_name in properties_list.strip().split(",")
+                if property_name.strip()
             ]
             select_list += properties_list
 
