@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 4.2.0 <br>
 Product Vendor: Microsoft <br>
 Product Name: Office 365 (MS Graph) <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 This app connects to Office 365 using the MS Graph API to support investigate and generic actions related to the email messages and calendar events
 

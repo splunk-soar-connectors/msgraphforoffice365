@@ -40,12 +40,12 @@
     "utctime_updated": "2026-12-30T05:40:50.242868Z",
     "package_name": "phantom_msgraphoffice365",
     "main_module": "office365_connector.py",
-    "min_phantom_version": "6.3.0",
+    "min_phantom_version": "7.0.0",
     "latest_tested_versions": [
         "Cloud 13 Feb, 2025"
     ],
     "app_wizard_version": "1.0.0",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "fips_compliant": true,
     "rest_handler": "office365_connector.handle_request",
     "configuration": {
@@ -8753,36 +8753,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": [
-            {
-                "module": "cffi",
-                "input_file": "wheels/py39/cffi-2.0.0-cp39-cp39-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
-                "input_file_aarch64": "wheels/py39/cffi-2.0.0-cp39-cp39-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
-            },
-            {
-                "module": "cryptography",
-                "input_file": "wheels/py39/cryptography-48.0.1-cp39-abi3-manylinux_2_28_x86_64.whl",
-                "input_file_aarch64": "wheels/py39/cryptography-48.0.1-cp39-abi3-manylinux_2_28_aarch64.whl"
-            },
-            {
-                "module": "msal",
-                "input_file": "wheels/py3/msal-1.34.0-py3-none-any.whl"
-            },
-            {
-                "module": "pycparser",
-                "input_file": "wheels/py3/pycparser-2.23-py3-none-any.whl"
-            },
-            {
-                "module": "pyjwt",
-                "input_file": "wheels/py3/pyjwt-2.15.1-py3-none-any.whl"
-            },
-            {
-                "module": "typing_extensions",
-                "input_file": "wheels/py3/typing_extensions-4.16.0-py3-none-any.whl"
-            }
-        ]
-    },
     "pip313_dependencies": {
         "wheel": [
             {
