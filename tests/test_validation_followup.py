@@ -462,7 +462,7 @@ class ValidationFollowupTests(unittest.TestCase):
             action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2
         )
         self.assertEqual(status, phantom_stub.APP_SUCCESS)
-        self.assertEqual(harness.processed_ids, ["newest", "middle"])
+        assert (harness.processed_ids) == (["newest", "middle"])
         assert ("last_time") not in (harness._state)
         assert (harness._state["latest_first_high_water"]) == ("2026-08-01T10:00:00Z")
         assert ("latest_first_next_link") in (harness._state)
@@ -496,7 +496,7 @@ class ValidationFollowupTests(unittest.TestCase):
             action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2
         )
         self.assertEqual(status, phantom_stub.APP_SUCCESS)
-        self.assertEqual(harness.processed_ids, ["newest", "middle", "oldest", "oldest"])
+        assert (harness.processed_ids) == (["newest", "middle", "oldest", "oldest"])
         assert (harness._state["last_time"]) == ("2026-08-01T10:00:00Z")
         self.assertFalse(harness._state["first_run"])
         assert ("latest_first_next_link") not in (harness._state)
