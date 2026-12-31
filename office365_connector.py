@@ -3746,7 +3746,7 @@ class Office365Connector(BaseConnector):
         duplicate_count = self._duplicate_count
         total_emails = len(messages)
 
-        for index, email in enumerate(messages):
+        for _index, email in enumerate(messages):
             try:
                 # Perform additional processing of attachments/data for email
                 message_endpoint = f"/users/{_quote_path_segment(email_address)}/messages/{_quote_path_segment(email['id'])}"
