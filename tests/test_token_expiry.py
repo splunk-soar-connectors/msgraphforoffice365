@@ -167,8 +167,8 @@ class TokenExpiryTests(unittest.TestCase):
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(response, {"value": []})
-        self.assertEqual(connector.refresh_calls, 0)
-        self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer stored")
+        assert (connector.refresh_calls) == 0
+        assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
 
     def test_valid_token_in_former_refresh_buffer_survives_oauth_outage(self):
         connector = self._connector(
@@ -180,16 +180,16 @@ class TokenExpiryTests(unittest.TestCase):
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(response, {"value": []})
-        self.assertEqual(connector.refresh_calls, 0)
-        self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer stored")
+        assert (connector.refresh_calls) == 0
+        assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
 
         self.clock.now = 4600
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
         self.assertEqual(status, self.phantom.APP_ERROR)
-        self.assertIsNone(response)
-        self.assertEqual(connector.refresh_calls, 1)
-        self.assertEqual(len(connector.requests), 1)
+        assert (response) is None
+        assert (connector.refresh_calls) == 1
+        assert (len(connector.requests)) == 1
 
     def test_invalid_saved_expiry_does_not_block_valid_token(self):
         connector = self._connector({"non_admin_auth": {"expires_at": "invalid"}}, False)
@@ -198,8 +198,8 @@ class TokenExpiryTests(unittest.TestCase):
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(response, {"value": []})
-        self.assertEqual(connector.refresh_calls, 0)
-        self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer stored")
+        assert (connector.refresh_calls) == 0
+        assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
 
     def test_early_graph_rejection_refreshes_and_retries_once(self):
         connector = self._connector(
@@ -210,7 +210,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(response, {"value": []})
-        self.assertEqual(connector.refresh_calls, 1)
+        assert (connector.refresh_calls) == 1
         self.assertEqual(
             [request[1]["Authorization"] for request in connector.requests],
             ["Bearer stored", "Bearer refreshed"],
@@ -228,8 +228,8 @@ class TokenExpiryTests(unittest.TestCase):
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(response, {"value": []})
-        self.assertEqual(connector.refresh_calls, 1)
-        self.assertEqual(len(connector.requests), 2)
+        assert (connector.refresh_calls) == 1
+        assert (len(connector.requests)) == 2
 
     def test_download_auth_error_refreshes_and_retries(self):
         class Response:
@@ -285,9 +285,9 @@ class TokenExpiryTests(unittest.TestCase):
             policy_globals["requests"] = previous_requests
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
-        self.assertEqual(response, "downloaded")
+        assert (response) == ("downloaded")
         self.assertEqual(action_result.get_status(), self.phantom.APP_SUCCESS)
-        self.assertEqual(connector.refresh_calls, 1)
+        assert (connector.refresh_calls) == 1
         self.assertEqual(requests_stub.authorization, ["Bearer stored", "Bearer fresh"])
 
     def test_reactive_refresh_failure_stops_retry(self):
@@ -301,9 +301,9 @@ class TokenExpiryTests(unittest.TestCase):
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
         self.assertEqual(status, self.phantom.APP_ERROR)
-        self.assertIsNone(response)
-        self.assertEqual(connector.refresh_calls, 1)
-        self.assertEqual(len(connector.requests), 1)
+        assert (response) is None
+        assert (connector.refresh_calls) == 1
+        assert (len(connector.requests)) == 1
 
     def test_non_auth_graph_failure_does_not_retry(self):
         connector = self._connector(
@@ -316,9 +316,9 @@ class TokenExpiryTests(unittest.TestCase):
         status, response = connector._make_rest_call_helper(ActionResult(), "/users", method="post")
 
         self.assertEqual(status, self.phantom.APP_ERROR)
-        self.assertIsNone(response)
-        self.assertEqual(connector.refresh_calls, 0)
-        self.assertEqual(len(connector.requests), 1)
+        assert (response) is None
+        assert (connector.refresh_calls) == 0
+        assert (len(connector.requests)) == 1
 
     def test_old_auth_message_does_not_repeat_successful_request(self):
         connector = self._connector({"non_admin_auth": {"expires_at": 2000}}, False)
@@ -329,8 +329,8 @@ class TokenExpiryTests(unittest.TestCase):
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(response, {"value": []})
-        self.assertEqual(connector.refresh_calls, 0)
-        self.assertEqual(len(connector.requests), 1)
+        assert (connector.refresh_calls) == 0
+        assert (len(connector.requests)) == 1
 
     def test_admin_token_expiry_is_checked_against_admin_state(self):
         connector = self._connector(
@@ -340,8 +340,8 @@ class TokenExpiryTests(unittest.TestCase):
         status, _ = connector._make_rest_call_helper(ActionResult(), "/users")
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
-        self.assertEqual(connector.refresh_calls, 1)
-        self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer refreshed")
+        assert (connector.refresh_calls) == 1
+        assert (connector.requests[0][1]["Authorization"]) == ("Bearer refreshed")
 
     def test_legacy_token_without_expiry_is_reused(self):
         connector = self._connector(
@@ -351,8 +351,8 @@ class TokenExpiryTests(unittest.TestCase):
         status, _ = connector._make_rest_call_helper(ActionResult(), "/users")
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
-        self.assertEqual(connector.refresh_calls, 0)
-        self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer stored")
+        assert (connector.refresh_calls) == 0
+        assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
 
     def test_legacy_token_is_refreshed_after_graph_rejection(self):
         connector = self._connector(
@@ -365,7 +365,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         self.assertEqual(response, {"value": []})
-        self.assertEqual(connector.refresh_calls, 1)
+        assert (connector.refresh_calls) == 1
         self.assertEqual(
             [request[1]["Authorization"] for request in connector.requests],
             ["Bearer stored", "Bearer refreshed"],
@@ -377,8 +377,8 @@ class TokenExpiryTests(unittest.TestCase):
         status, _ = connector._make_rest_call_helper(ActionResult(), "/users")
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
-        self.assertEqual(connector.refresh_calls, 0)
-        self.assertEqual(connector.requests[0][1]["Authorization"], "Bearer stored")
+        assert (connector.refresh_calls) == 0
+        assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
 
     def test_failed_refresh_stops_graph_request(self):
         connector = self._connector(
@@ -388,8 +388,8 @@ class TokenExpiryTests(unittest.TestCase):
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
         self.assertEqual(status, self.phantom.APP_ERROR)
-        self.assertIsNone(response)
-        self.assertEqual(connector.refresh_calls, 1)
+        assert (response) is None
+        assert (connector.refresh_calls) == 1
         self.assertFalse(connector.requests)
 
     def test_cba_refresh_failure_stops_graph_request(self):
@@ -427,7 +427,7 @@ class TokenExpiryTests(unittest.TestCase):
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
         self.assertEqual(status, self.phantom.APP_ERROR)
-        self.assertIsNone(response)
+        assert (response) is None
         self.assertFalse(connector.requests)
         self.assertEqual(connector._state, initial_state)
         self.assertEqual(connector.finalize(), self.phantom.APP_SUCCESS)
@@ -477,7 +477,7 @@ class TokenExpiryTests(unittest.TestCase):
             policy_globals["msal"] = previous_msal
 
         self.assertEqual(status, self.phantom.APP_ERROR)
-        self.assertIsNone(response)
+        assert (response) is None
         self.assertEqual(connector._state, initial_state)
 
     def test_unexpected_pagination_url_does_not_refresh_token(self):
@@ -488,8 +488,8 @@ class TokenExpiryTests(unittest.TestCase):
         )
 
         self.assertEqual(status, self.phantom.APP_ERROR)
-        self.assertIsNone(response)
-        self.assertEqual(connector.refresh_calls, 0)
+        assert (response) is None
+        assert (connector.refresh_calls) == 0
         self.assertFalse(connector.requests)
 
     def test_pagination_request_disables_redirects(self):
@@ -516,7 +516,7 @@ class TokenExpiryTests(unittest.TestCase):
         )
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
-        self.assertEqual(len(connector.requests), 2)
+        assert (len(connector.requests)) == 2
         self.assertTrue(all(not request[2]["allow_redirects"] for request in connector.requests))
 
     def test_saved_expiry_uses_token_request_start_time(self):
@@ -550,13 +550,13 @@ class TokenExpiryTests(unittest.TestCase):
         status = connector._get_token(ActionResult())
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
-        self.assertEqual(connector.saved_state["non_admin_auth"]["expires_at"], 4600)
+        assert (connector.saved_state["non_admin_auth"]["expires_at"]) == 4600
 
         malformed_connector = Harness("invalid")
         status = malformed_connector._get_token(ActionResult())
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
-        self.assertEqual(malformed_connector.saved_state["non_admin_auth"]["access_token"], "new")
+        assert (malformed_connector.saved_state["non_admin_auth"]["access_token"]) == ("new")
         self.assertNotIn("expires_at", malformed_connector.saved_state["non_admin_auth"])
 
     def test_expired_oauth_and_cba_tokens_use_persisted_refresh(self):

@@ -256,8 +256,8 @@ class ValidationFollowupTests(unittest.TestCase):
                 self.quote_segment(value)
 
     def test_path_helper_preserves_opaque_identifier_encoding(self):
-        self.assertEqual(self.quote_segment("user/name"), "user%2Fname")
-        self.assertEqual(self.quote_segment("opaque id"), "opaque%20id")
+        assert (self.quote_segment("user/name")) == ("user%2Fname")
+        assert (self.quote_segment("opaque id")) == ("opaque%20id")
 
     def test_attachment_upload_disables_redirects(self):
         source = CONNECTOR.read_text()
@@ -274,11 +274,11 @@ class ValidationFollowupTests(unittest.TestCase):
             and isinstance(node.func, ast.Attribute)
             and node.func.attr == "put"
         ]
-        self.assertEqual(len(put_calls), 1)
+        assert (len(put_calls)) == 1
         redirect_keyword = next(
             (keyword for keyword in put_calls[0].keywords if keyword.arg == "allow_redirects"), None
         )
-        self.assertIsNotNone(redirect_keyword)
+        assert (redirect_keyword) is not None
         self.assertIsInstance(redirect_keyword.value, ast.Constant)
         self.assertIs(redirect_keyword.value.value, False)
 
@@ -317,7 +317,7 @@ class ValidationFollowupTests(unittest.TestCase):
         )
 
         self.assertEqual(status, phantom_stub.APP_ERROR)
-        self.assertIsNone(response)
+        assert (response) is None
         self.assertFalse(requests_stub.kwargs["allow_redirects"])
         self.assertIn("Refusing to follow a redirect", action_result.message)
 
@@ -337,7 +337,7 @@ class ValidationFollowupTests(unittest.TestCase):
             and node.func.attr == "_make_rest_call"
         ]
 
-        self.assertEqual(len(rest_calls), 2)
+        assert (len(rest_calls)) == 2
         for call in rest_calls:
             redirect_keyword = next(
                 (keyword for keyword in call.keywords if keyword.arg == "allow_redirects"), None
@@ -356,20 +356,20 @@ class ValidationFollowupTests(unittest.TestCase):
 
         request = type("Request", (), {"GET": {"asset_id": "123", "start_nonce": "wrong"}})()
         rejected = handler(request, [])
-        self.assertEqual(rejected.status_code, 400)
+        assert (rejected.status_code) == 400
         self.assertFalse(saved_states)
         self.assertIn("start_nonce", state_store)
 
         request.GET["start_nonce"] = "unguessable-start-nonce"
         accepted = handler(request, [])
-        self.assertEqual(accepted.status_code, 302)
+        assert (accepted.status_code) == 302
         self.assertEqual(accepted.headers["Location"], state_store["admin_consent_url"])
         self.assertNotIn("start_nonce", state_store)
-        self.assertEqual(len(saved_states), 1)
+        assert (len(saved_states)) == 1
 
         replayed = handler(request, [])
-        self.assertEqual(replayed.status_code, 400)
-        self.assertEqual(len(saved_states), 1)
+        assert (replayed.status_code) == 400
+        assert (len(saved_states)) == 1
 
     def test_generated_oauth_start_url_includes_nonce(self):
         source = CONNECTOR.read_text()
@@ -464,7 +464,7 @@ class ValidationFollowupTests(unittest.TestCase):
         self.assertEqual(status, phantom_stub.APP_SUCCESS)
         self.assertEqual(harness.processed_ids, ["newest", "middle"])
         self.assertNotIn("last_time", harness._state)
-        self.assertEqual(harness._state["latest_first_high_water"], "2026-08-01T10:00:00Z")
+        assert (harness._state["latest_first_high_water"]) == ("2026-08-01T10:00:00Z")
         self.assertIn("latest_first_next_link", harness._state)
 
         saved_continuation_state = deepcopy(harness._state)
@@ -497,7 +497,7 @@ class ValidationFollowupTests(unittest.TestCase):
         )
         self.assertEqual(status, phantom_stub.APP_SUCCESS)
         self.assertEqual(harness.processed_ids, ["newest", "middle", "oldest", "oldest"])
-        self.assertEqual(harness._state["last_time"], "2026-08-01T10:00:00Z")
+        assert (harness._state["last_time"]) == ("2026-08-01T10:00:00Z")
         self.assertFalse(harness._state["first_run"])
         self.assertNotIn("latest_first_next_link", harness._state)
         self.assertNotIn("latest_first_high_water", harness._state)
