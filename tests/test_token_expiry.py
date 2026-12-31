@@ -557,7 +557,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         self.assertEqual(status, self.phantom.APP_SUCCESS)
         assert (malformed_connector.saved_state["non_admin_auth"]["access_token"]) == ("new")
-        self.assertNotIn("expires_at", malformed_connector.saved_state["non_admin_auth"])
+        assert ("expires_at") not in (malformed_connector.saved_state["non_admin_auth"])
 
     def test_expired_oauth_and_cba_tokens_use_persisted_refresh(self):
         class Harness(self.policy):

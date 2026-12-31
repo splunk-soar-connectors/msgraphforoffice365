@@ -319,7 +319,7 @@ class ValidationFollowupTests(unittest.TestCase):
         self.assertEqual(status, phantom_stub.APP_ERROR)
         assert (response) is None
         self.assertFalse(requests_stub.kwargs["allow_redirects"])
-        self.assertIn("Refusing to follow a redirect", action_result.message)
+        assert ("Refusing to follow a redirect") in (action_result.message)
 
     def test_next_link_calls_disable_redirects_including_token_retry(self):
         source = CONNECTOR.read_text()
@@ -358,13 +358,13 @@ class ValidationFollowupTests(unittest.TestCase):
         rejected = handler(request, [])
         assert (rejected.status_code) == 400
         self.assertFalse(saved_states)
-        self.assertIn("start_nonce", state_store)
+        assert ("start_nonce") in (state_store)
 
         request.GET["start_nonce"] = "unguessable-start-nonce"
         accepted = handler(request, [])
         assert (accepted.status_code) == 302
         self.assertEqual(accepted.headers["Location"], state_store["admin_consent_url"])
-        self.assertNotIn("start_nonce", state_store)
+        assert ("start_nonce") not in (state_store)
         assert (len(saved_states)) == 1
 
         replayed = handler(request, [])
@@ -381,8 +381,8 @@ class ValidationFollowupTests(unittest.TestCase):
         )
         handler_source = ast.get_source_segment(source, handler)
 
-        self.assertIn('app_state["start_nonce"] = start_nonce', handler_source)
-        self.assertIn('"start_nonce": start_nonce', handler_source)
+        assert ('app_state["start_nonce"] = start_nonce') in (handler_source)
+        assert ('"start_nonce": start_nonce') in (handler_source)
         self.assertLess(
             handler_source.index('app_state["start_nonce"]'),
             handler_source.index("_save_app_state(app_state"),
@@ -412,9 +412,9 @@ class ValidationFollowupTests(unittest.TestCase):
         self.assertLess(continuation_offset, continuation_save_offset)
         self.assertLess(continuation_save_offset, clear_offset)
         self.assertLess(clear_offset, checkpoint_offset)
-        self.assertIn("if failed_email_ids:", handler_source[:continuation_offset])
-        self.assertIn("if next_link:", handler_source[:continuation_offset])
-        self.assertIn("processed + page_size > poll_budget", handler_source)
+        assert ("if failed_email_ids:") in (handler_source[:continuation_offset])
+        assert ("if next_link:") in (handler_source[:continuation_offset])
+        assert ("processed + page_size > poll_budget") in (handler_source)
 
     def test_latest_first_poll_resumes_before_committing_high_water(self):
         polling_policy, phantom_stub = _load_polling_policy()
@@ -463,9 +463,9 @@ class ValidationFollowupTests(unittest.TestCase):
         )
         self.assertEqual(status, phantom_stub.APP_SUCCESS)
         self.assertEqual(harness.processed_ids, ["newest", "middle"])
-        self.assertNotIn("last_time", harness._state)
+        assert ("last_time") not in (harness._state)
         assert (harness._state["latest_first_high_water"]) == ("2026-08-01T10:00:00Z")
-        self.assertIn("latest_first_next_link", harness._state)
+        assert ("latest_first_next_link") in (harness._state)
 
         saved_continuation_state = deepcopy(harness._state)
         harness.failed_ids.add("oldest")
@@ -481,7 +481,7 @@ class ValidationFollowupTests(unittest.TestCase):
         )
         self.assertEqual(status, phantom_stub.APP_ERROR)
         self.assertEqual(harness._state, saved_continuation_state)
-        self.assertNotIn("last_time", harness._state)
+        assert ("last_time") not in (harness._state)
 
         harness.failed_ids.clear()
         action_result = PollingActionResult()
@@ -499,8 +499,8 @@ class ValidationFollowupTests(unittest.TestCase):
         self.assertEqual(harness.processed_ids, ["newest", "middle", "oldest", "oldest"])
         assert (harness._state["last_time"]) == ("2026-08-01T10:00:00Z")
         self.assertFalse(harness._state["first_run"])
-        self.assertNotIn("latest_first_next_link", harness._state)
-        self.assertNotIn("latest_first_high_water", harness._state)
+        assert ("latest_first_next_link") not in (harness._state)
+        assert ("latest_first_high_water") not in (harness._state)
 
     def test_container_completion_marker_is_written_only_after_artifacts(self):
         source = CONNECTOR.read_text()
@@ -517,10 +517,9 @@ class ValidationFollowupTests(unittest.TestCase):
             "self._update_container(action_result, container_id, container)"
         )
 
-        self.assertIn('"ingestion_complete": False', handler_source[:save_artifacts_offset])
-        self.assertIn(
-            'container_data.get("ingestion_complete") is True',
-            handler_source[:save_artifacts_offset],
+        assert ('"ingestion_complete": False') in (handler_source[:save_artifacts_offset])
+        assert ('container_data.get("ingestion_complete") is True') in (
+            handler_source[:save_artifacts_offset]
         )
         self.assertLess(save_artifacts_offset, completed_offset)
         self.assertLess(completed_offset, update_offset)
