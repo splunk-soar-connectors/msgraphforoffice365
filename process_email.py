@@ -1,4 +1,4 @@
-# File: process_email.py
+# This source file is process_email.py.
 #
 # Copyright (c) 2017-2026 Splunk Inc.
 #
@@ -561,7 +561,6 @@ class ProcessEmail:
                 try:
                     # commenting the existing approach due to a new approach being deployed below
                     # substitute the encoded string with the decoded one
-                    # input_str = input_str.replace(encoded_string, value)
 
                     # make new string instead of replacing in the input string because issue find in PAPP-9531
                     if value:
@@ -869,7 +868,6 @@ class ProcessEmail:
         # Adding the email id as a cef artifact crashes the UI when trying to show the action dialog box
         # so not adding this right now. All the other code to process the emailId is there, but the refraining
         # from adding the emailId
-        # add_email_id = False
         if add_email_id:
             cef_artifact["emailId"] = add_email_id
             if self._email_id_contains:
@@ -1363,7 +1361,7 @@ class ProcessEmail:
 
         fips_enabled = self._base_connector._get_fips_enabled()
         if not fips_enabled:
-            # nosemgrep: python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5
+            # nosemgrep: python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5  # noqa: ERA001
             return hashlib.md5(
                 UnicodeDammit(input_dict_str).unicode_markup.encode("utf-8")
             ).hexdigest()
