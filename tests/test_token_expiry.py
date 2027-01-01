@@ -165,7 +165,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (response) == ({"value": []})
         assert (connector.refresh_calls) == 0
         assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
@@ -178,7 +178,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (response) == ({"value": []})
         assert (connector.refresh_calls) == 0
         assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
@@ -186,7 +186,7 @@ class TokenExpiryTests(unittest.TestCase):
         self.clock.now = 4600
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_ERROR)
+        assert status == self.phantom.APP_ERROR
         assert (response) is None
         assert (connector.refresh_calls) == 1
         assert (len(connector.requests)) == 1
@@ -196,7 +196,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (response) == ({"value": []})
         assert (connector.refresh_calls) == 0
         assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
@@ -208,7 +208,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (response) == ({"value": []})
         assert (connector.refresh_calls) == 1
         assert ([request[1]["Authorization"] for request in connector.requests]) == (
@@ -225,7 +225,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (response) == ({"value": []})
         assert (connector.refresh_calls) == 1
         assert (len(connector.requests)) == 2
@@ -283,9 +283,9 @@ class TokenExpiryTests(unittest.TestCase):
         finally:
             policy_globals["requests"] = previous_requests
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (response) == ("downloaded")
-        self.assertEqual(action_result.get_status(), self.phantom.APP_SUCCESS)
+        assert action_result.get_status() == self.phantom.APP_SUCCESS
         assert (connector.refresh_calls) == 1
         assert (requests_stub.authorization) == (["Bearer stored", "Bearer fresh"])
 
@@ -299,7 +299,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_ERROR)
+        assert status == self.phantom.APP_ERROR
         assert (response) is None
         assert (connector.refresh_calls) == 1
         assert (len(connector.requests)) == 1
@@ -314,7 +314,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users", method="post")
 
-        self.assertEqual(status, self.phantom.APP_ERROR)
+        assert status == self.phantom.APP_ERROR
         assert (response) is None
         assert (connector.refresh_calls) == 0
         assert (len(connector.requests)) == 1
@@ -326,7 +326,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(action_result, "/users", method="post")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (response) == ({"value": []})
         assert (connector.refresh_calls) == 0
         assert (len(connector.requests)) == 1
@@ -338,7 +338,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, _ = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (connector.refresh_calls) == 1
         assert (connector.requests[0][1]["Authorization"]) == ("Bearer refreshed")
 
@@ -349,7 +349,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, _ = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (connector.refresh_calls) == 0
         assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
 
@@ -362,7 +362,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (response) == ({"value": []})
         assert (connector.refresh_calls) == 1
         assert ([request[1]["Authorization"] for request in connector.requests]) == (
@@ -374,7 +374,7 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, _ = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (connector.refresh_calls) == 0
         assert (connector.requests[0][1]["Authorization"]) == ("Bearer stored")
 
@@ -385,10 +385,10 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_ERROR)
+        assert status == self.phantom.APP_ERROR
         assert (response) is None
         assert (connector.refresh_calls) == 1
-        self.assertFalse(connector.requests)
+        assert not connector.requests
 
     def test_cba_refresh_failure_stops_graph_request(self):
         initial_state = {"admin_auth": {"access_token": "stored", "expires_at": 900}}
@@ -424,11 +424,12 @@ class TokenExpiryTests(unittest.TestCase):
 
         status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-        self.assertEqual(status, self.phantom.APP_ERROR)
+        assert status == self.phantom.APP_ERROR
         assert (response) is None
-        self.assertFalse(connector.requests)
+        assert not connector.requests
         assert (connector._state) == (initial_state)
-        self.assertEqual(connector.finalize(), self.phantom.APP_SUCCESS)
+        status = connector.finalize()
+        assert status == self.phantom.APP_SUCCESS
         assert (connector.saved_state) == (initial_state)
 
     def test_cba_msal_error_preserves_cached_auth_state(self):
@@ -474,9 +475,9 @@ class TokenExpiryTests(unittest.TestCase):
         finally:
             policy_globals["msal"] = previous_msal
 
-        self.assertEqual(status, self.phantom.APP_ERROR)
+        assert status == self.phantom.APP_ERROR
         assert (response) is None
-        self.assertEqual(connector._state, initial_state)
+        assert connector._state == initial_state
 
     def test_unexpected_pagination_url_does_not_refresh_token(self):
         connector = self._connector({"non_admin_auth": {"expires_at": 900}}, False)
@@ -485,10 +486,10 @@ class TokenExpiryTests(unittest.TestCase):
             ActionResult(), "/users", nextLink="https://example.com/users"
         )
 
-        self.assertEqual(status, self.phantom.APP_ERROR)
+        assert status == self.phantom.APP_ERROR
         assert (response) is None
         assert (connector.refresh_calls) == 0
-        self.assertFalse(connector.requests)
+        assert not connector.requests
 
     def test_pagination_request_disables_redirects(self):
         connector = self._connector({"non_admin_auth": {"expires_at": 2000}}, False)
@@ -499,8 +500,8 @@ class TokenExpiryTests(unittest.TestCase):
             nextLink="https://graph.microsoft.com/v1.0/users?$skiptoken=next",
         )
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
-        self.assertFalse(connector.requests[0][2]["allow_redirects"])
+        assert status == self.phantom.APP_SUCCESS
+        assert not connector.requests[0][2]["allow_redirects"]
 
     def test_pagination_retry_disables_redirects(self):
         connector = self._connector(
@@ -513,9 +514,9 @@ class TokenExpiryTests(unittest.TestCase):
             nextLink="https://graph.microsoft.com/v1.0/users?$skiptoken=next",
         )
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (len(connector.requests)) == 2
-        self.assertTrue(all(not request[2]["allow_redirects"] for request in connector.requests))
+        assert all(not request[2]["allow_redirects"] for request in connector.requests)
 
     def test_saved_expiry_uses_token_request_start_time(self):
         clock = self.clock
@@ -547,13 +548,13 @@ class TokenExpiryTests(unittest.TestCase):
 
         status = connector._get_token(ActionResult())
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (connector.saved_state["non_admin_auth"]["expires_at"]) == 4600
 
         malformed_connector = Harness("invalid")
         status = malformed_connector._get_token(ActionResult())
 
-        self.assertEqual(status, self.phantom.APP_SUCCESS)
+        assert status == self.phantom.APP_SUCCESS
         assert (malformed_connector.saved_state["non_admin_auth"]["access_token"]) == ("new")
         assert ("expires_at") not in (malformed_connector.saved_state["non_admin_auth"])
 
@@ -610,8 +611,8 @@ class TokenExpiryTests(unittest.TestCase):
 
                 status, response = connector._make_rest_call_helper(ActionResult(), "/users")
 
-                self.assertEqual(status, self.phantom.APP_SUCCESS)
+                assert status == self.phantom.APP_SUCCESS
                 assert (response) == ({"value": []})
-                self.assertEqual(connector.token_requests, 1)
-                self.assertEqual(connector.requests[0]["Authorization"], "Bearer refreshed")
-                self.assertEqual(connector.saved_state[connector.state_key]["expires_at"], 4600)
+                assert connector.token_requests == 1
+                assert connector.requests[0]["Authorization"] == "Bearer refreshed"
+                assert connector.saved_state[connector.state_key]["expires_at"] == 4600

@@ -279,16 +279,16 @@ class ValidationFollowupTests(unittest.TestCase):
             (keyword for keyword in put_calls[0].keywords if keyword.arg == "allow_redirects"), None
         )
         assert (redirect_keyword) is not None
-        self.assertIsInstance(redirect_keyword.value, ast.Constant)
-        self.assertIs(redirect_keyword.value.value, False)
+        assert isinstance(redirect_keyword.value, ast.Constant)
+        assert redirect_keyword.value.value is False
 
     def test_attachment_upload_rejects_every_redirect_response(self):
         for status_code in (300, 301, 302, 303, 307, 308, 399):
             with self.subTest(status_code=status_code):
-                self.assertTrue(self.is_redirect_status(status_code))
+                assert self.is_redirect_status(status_code)
         for status_code in (200, 299, 400, 429, 500):
             with self.subTest(status_code=status_code):
-                self.assertFalse(self.is_redirect_status(status_code))
+                assert not self.is_redirect_status(status_code)
 
         source = CONNECTOR.read_text()
         tree = ast.parse(source)
@@ -298,10 +298,9 @@ class ValidationFollowupTests(unittest.TestCase):
             if isinstance(node, ast.FunctionDef) and node.name == "_upload_large_attachment"
         )
         handler_source = ast.get_source_segment(source, handler)
-        self.assertLess(
-            handler_source.index("_is_redirect_status(response.status_code)"),
-            handler_source.index("if not response.ok"),
-        )
+        assert handler_source.index(
+            "_is_redirect_status(response.status_code)"
+        ) < handler_source.index("if not response.ok")
 
     def test_pagination_get_rejects_redirect_without_following_it(self):
         rest_call_policy, requests_stub, phantom_stub = _load_rest_call_policy()
@@ -316,9 +315,9 @@ class ValidationFollowupTests(unittest.TestCase):
             allow_redirects=False,
         )
 
-        self.assertEqual(status, phantom_stub.APP_ERROR)
+        assert status == phantom_stub.APP_ERROR
         assert (response) is None
-        self.assertFalse(requests_stub.kwargs["allow_redirects"])
+        assert not requests_stub.kwargs["allow_redirects"]
         assert ("Refusing to follow a redirect") in (action_result.message)
 
     def test_next_link_calls_disable_redirects_including_token_retry(self):
@@ -342,8 +341,8 @@ class ValidationFollowupTests(unittest.TestCase):
             redirect_keyword = next(
                 (keyword for keyword in call.keywords if keyword.arg == "allow_redirects"), None
             )
-            self.assertIsNotNone(redirect_keyword)
-            self.assertEqual(ast.unparse(redirect_keyword.value), "not bool(nextLink)")
+            assert redirect_keyword is not None
+            assert ast.unparse(redirect_keyword.value) == "not bool(nextLink)"
 
     def test_oauth_start_requires_and_consumes_one_time_nonce(self):
         handler, state_store, saved_states = _load_oauth_start_handler(
@@ -357,13 +356,13 @@ class ValidationFollowupTests(unittest.TestCase):
         request = type("Request", (), {"GET": {"asset_id": "123", "start_nonce": "wrong"}})()
         rejected = handler(request, [])
         assert (rejected.status_code) == 400
-        self.assertFalse(saved_states)
+        assert not saved_states
         assert ("start_nonce") in (state_store)
 
         request.GET["start_nonce"] = "unguessable-start-nonce"
         accepted = handler(request, [])
         assert (accepted.status_code) == 302
-        self.assertEqual(accepted.headers["Location"], state_store["admin_consent_url"])
+        assert accepted.headers["Location"] == state_store["admin_consent_url"]
         assert ("start_nonce") not in (state_store)
         assert (len(saved_states)) == 1
 
@@ -383,9 +382,8 @@ class ValidationFollowupTests(unittest.TestCase):
 
         assert ('app_state["start_nonce"] = start_nonce') in (handler_source)
         assert ('"start_nonce": start_nonce') in (handler_source)
-        self.assertLess(
-            handler_source.index('app_state["start_nonce"]'),
-            handler_source.index("_save_app_state(app_state"),
+        assert handler_source.index('app_state["start_nonce"]') < handler_source.index(
+            "_save_app_state(app_state"
         )
 
     def test_latest_first_poll_persists_continuation_before_checkpoint(self):
@@ -409,9 +407,9 @@ class ValidationFollowupTests(unittest.TestCase):
             "self._clear_latest_first_poll_state()", continuation_save_offset
         )
 
-        self.assertLess(continuation_offset, continuation_save_offset)
-        self.assertLess(continuation_save_offset, clear_offset)
-        self.assertLess(clear_offset, checkpoint_offset)
+        assert continuation_offset < continuation_save_offset
+        assert continuation_save_offset < clear_offset
+        assert clear_offset < checkpoint_offset
         assert ("if failed_email_ids:") in (handler_source[:continuation_offset])
         assert ("if next_link:") in (handler_source[:continuation_offset])
         assert ("processed + page_size > poll_budget") in (handler_source)
@@ -461,7 +459,7 @@ class ValidationFollowupTests(unittest.TestCase):
         status = harness._handle_latest_first_poll(
             action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2
         )
-        self.assertEqual(status, phantom_stub.APP_SUCCESS)
+        assert status == phantom_stub.APP_SUCCESS
         assert (harness.processed_ids) == (["newest", "middle"])
         assert ("last_time") not in (harness._state)
         assert (harness._state["latest_first_high_water"]) == ("2026-08-01T10:00:00Z")
@@ -479,8 +477,8 @@ class ValidationFollowupTests(unittest.TestCase):
         status = harness._handle_latest_first_poll(
             action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2
         )
-        self.assertEqual(status, phantom_stub.APP_ERROR)
-        self.assertEqual(harness._state, saved_continuation_state)
+        assert status == phantom_stub.APP_ERROR
+        assert harness._state == saved_continuation_state
         assert ("last_time") not in (harness._state)
 
         harness.failed_ids.clear()
@@ -495,10 +493,10 @@ class ValidationFollowupTests(unittest.TestCase):
         status = harness._handle_latest_first_poll(
             action_result, {}, "/users/u/messages", {"$orderBy": "desc"}, 2
         )
-        self.assertEqual(status, phantom_stub.APP_SUCCESS)
+        assert status == phantom_stub.APP_SUCCESS
         assert (harness.processed_ids) == (["newest", "middle", "oldest", "oldest"])
         assert (harness._state["last_time"]) == ("2026-08-01T10:00:00Z")
-        self.assertFalse(harness._state["first_run"])
+        assert not harness._state["first_run"]
         assert ("latest_first_next_link") not in (harness._state)
         assert ("latest_first_high_water") not in (harness._state)
 
@@ -521,8 +519,8 @@ class ValidationFollowupTests(unittest.TestCase):
         assert ('container_data.get("ingestion_complete") is True') in (
             handler_source[:save_artifacts_offset]
         )
-        self.assertLess(save_artifacts_offset, completed_offset)
-        self.assertLess(completed_offset, update_offset)
+        assert save_artifacts_offset < completed_offset
+        assert completed_offset < update_offset
 
 
 if __name__ == "__main__":
